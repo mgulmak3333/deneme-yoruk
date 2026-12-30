@@ -38,9 +38,24 @@ export interface DuyurularSayfaVerisi {
 
 type SayfaOgesi = number | "ellipsis-left" | "ellipsis-right";
 
+interface SayfaDurumu {
+  aktifSayfa: number;
+  gecersizSayfa: boolean;
+}
+
+const STORAGE_KEY = "yoruk_duyurular_live_cache_v1";
 const SAYFA_BASI_HABER = 6;
 const MAKS_GECERLI_SAYFA = 10000;
 const VARSAYILAN_GORSEL = "/images/none_img.jpg";
+
+const EMPTY_DUYURULAR_VERISI: DuyurularSayfaVerisi = {
+  sayfaBasligi: "",
+  etiket: "",
+  geriButonMetni: "",
+  geriButonHref: "",
+  varsayilanGorsel: "",
+  haberler: [],
+};
 
 const TR_AYLAR = [
   "Ocak",
@@ -78,11 +93,6 @@ export function formatGunAyYil(tarihStr: string): string {
   }
 
   return tarihStr;
-}
-
-interface SayfaDurumu {
-  aktifSayfa: number;
-  gecersizSayfa: boolean;
 }
 
 function sayfaParametresiniDegerlendir(
@@ -147,6 +157,111 @@ function guvenliSlug(slug: string | undefined): string {
   return encodeURIComponent(temiz);
 }
 
+function normalizeDuyurularVerisi(
+  raw: unknown,
+  fallback: DuyurularSayfaVerisi = EMPTY_DUYURULAR_VERISI
+): DuyurularSayfaVerisi {
+  const obj =
+    typeof raw === "object" && raw !== null
+      ? (raw as Record<string, unknown>)
+      : {};
+
+  const hamHaberler = Array.isArray(obj.haberler)
+    ? obj.haberler
+    : fallback.haberler;
+
+  const haberler: HaberOnIzleme[] = hamHaberler
+    .filter(
+      (item): item is Record<string, unknown> =>
+        typeof item === "object" && item !== null
+    )
+    .map((item, idx) => {
+      const hamGaleri = Array.isArray(item.galeriGorselleri)
+        ? item.galeriGorselleri
+        : [];
+
+      const galeriGorselleri: GaleriGorseli[] = hamGaleri
+        .filter(
+          (g): g is Record<string, unknown> =>
+            typeof g === "object" && g !== null
+        )
+        .map((g) => ({
+          url: typeof g.url === "string" ? g.url.trim() : "",
+          alt: typeof g.alt === "string" ? g.alt.trim() : "",
+        }));
+
+      const paragraflar = Array.isArray(item.paragraflar)
+        ? item.paragraflar.filter((p): p is string => typeof p === "string")
+        : [];
+
+      return {
+        id:
+          typeof item.id === "string" && item.id.trim()
+            ? item.id.trim()
+            : `haber-${idx + 1}`,
+        slug: typeof item.slug === "string" ? item.slug.trim() : "",
+        baslik: typeof item.baslik === "string" ? item.baslik.trim() : "",
+        altBaslik:
+          typeof item.altBaslik === "string" ? item.altBaslik.trim() : "",
+        tarih: typeof item.tarih === "string" ? item.tarih.trim() : "",
+        kaynak: typeof item.kaynak === "string" ? item.kaynak.trim() : "",
+        ozet: typeof item.ozet === "string" ? item.ozet.trim() : "",
+        gorsel: typeof item.gorsel === "string" ? item.gorsel.trim() : "",
+        gorselAlt:
+          typeof item.gorselAlt === "string" ? item.gorselAlt.trim() : "",
+        galeriGorselleri,
+        paragraflar,
+      };
+    });
+
+  return {
+    sayfaBasligi:
+      typeof obj.sayfaBasligi === "string"
+        ? obj.sayfaBasligi.trim()
+        : fallback.sayfaBasligi,
+    etiket:
+      typeof obj.etiket === "string" ? obj.etiket.trim() : fallback.etiket,
+    geriButonMetni:
+      typeof obj.geriButonMetni === "string"
+        ? obj.geriButonMetni.trim()
+        : fallback.geriButonMetni,
+    geriButonHref:
+      typeof obj.geriButonHref === "string"
+        ? obj.geriButonHref.trim()
+        : fallback.geriButonHref,
+    varsayilanGorsel:
+      typeof obj.varsayilanGorsel === "string"
+        ? obj.varsayilanGorsel.trim()
+        : fallback.varsayilanGorsel,
+    haberler,
+  };
+}
+
+function readCachedDuyurular(): DuyurularSayfaVerisi {
+  if (typeof window === "undefined") {
+    return EMPTY_DUYURULAR_VERISI;
+  }
+
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return EMPTY_DUYURULAR_VERISI;
+    const parsed = JSON.parse(raw) as unknown;
+    return normalizeDuyurularVerisi(parsed, EMPTY_DUYURULAR_VERISI);
+  } catch {
+    return EMPTY_DUYURULAR_VERISI;
+  }
+}
+
+function writeCachedDuyurular(values: DuyurularSayfaVerisi) {
+  if (typeof window === "undefined") return;
+
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(values));
+  } catch {
+    // Depolama erişilemezse sessizce geçilir
+  }
+}
+
 function sayfaNumaralariniOlustur(
   aktifSayfa: number,
   toplamSayfa: number
@@ -185,16 +300,13 @@ function DuyurularIcerik() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
+  const initialCache = readCachedDuyurular();
+  const hasCachedData =
+    Boolean(initialCache.sayfaBasligi) || initialCache.haberler.length > 0;
+
   const [entered, setEntered] = useState(false);
-  const [loading, setLoading] = useState(true);
-  const [data, setData] = useState<DuyurularSayfaVerisi>({
-    sayfaBasligi: "Duyurular",
-    etiket: "Güncel Haberler",
-    geriButonMetni: "Ana Sayfa",
-    geriButonHref: "/",
-    varsayilanGorsel: VARSAYILAN_GORSEL,
-    haberler: [],
-  });
+  const [loading, setLoading] = useState(!hasCachedData);
+  const [data, setData] = useState<DuyurularSayfaVerisi>(initialCache);
 
   useEffect(() => {
     const raf = window.requestAnimationFrame(() => {
@@ -204,32 +316,34 @@ function DuyurularIcerik() {
     });
 
     let active = true;
-    fetch("/api/duyurular-page-route", { cache: "no-store" })
-      .then((res) => res.json())
-      .then((json) => {
-        if (!active) return;
-        if (json?.ok && json?.data) {
-          setData({
-            sayfaBasligi: json.data.sayfaBasligi || "Duyurular",
-            etiket: json.data.etiket || "Güncel Haberler",
-            geriButonMetni: json.data.geriButonMetni || "Ana Sayfa",
-            geriButonHref: json.data.geriButonHref || "/",
-            varsayilanGorsel: guvenliGorselUrl(
-              json.data.varsayilanGorsel,
-              VARSAYILAN_GORSEL
-            ),
-            haberler: Array.isArray(json.data.haberler)
-              ? json.data.haberler
-              : [],
+
+    const loadDuyurularData = async () => {
+      try {
+        const res = await fetch(`/api/duyurular-page-route?_t=${Date.now()}`, {
+          cache: "no-store",
+        });
+        if (!res.ok) return;
+
+        const json = (await res.json()) as {
+          ok?: boolean;
+          data?: unknown;
+        };
+
+        if (active && json?.ok && json?.data) {
+          setData((prev) => {
+            const next = normalizeDuyurularVerisi(json.data, prev);
+            writeCachedDuyurular(next);
+            return next;
           });
         }
-      })
-      .catch(() => {
-        // Hata durumunda varsayılan boş yapı korunur
-      })
-      .finally(() => {
+      } catch {
+        // Ağ hatasında mevcut veriler korunur
+      } finally {
         if (active) setLoading(false);
-      });
+      }
+    };
+
+    loadDuyurularData();
 
     return () => {
       active = false;
