@@ -70,12 +70,16 @@ export default function Header({ customTexts }: HeaderProps) {
 
     const loadHeaderData = async () => {
       try {
-        const res = await fetch("/api/header-route", { cache: "no-store" });
+        const res = await fetch(`/api/header-route?_t=${Date.now()}`, {
+          cache: "no-store",
+        });
         if (!res.ok) return;
+
         const json = (await res.json()) as {
           ok?: boolean;
           data?: Partial<HeaderValues>;
         };
+
         if (active && json.ok && json.data) {
           setLiveHeader({
             subTeamsLabel:
