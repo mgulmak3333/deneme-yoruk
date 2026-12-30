@@ -21,7 +21,7 @@
 .duyurular-news-paragraph {
   font-family: var(--font-jakarta, "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif);
   font-weight: 400;
-  font-size: 1rem;
+  font-size: 0.9rem;
   line-height: 1.72;
   max-width: 68ch;
   color: rgba(24, 24, 27, 0.86);
