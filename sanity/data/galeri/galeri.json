@@ -1,0 +1,8 @@
+{
+  "sayfaBasligi": "Galeri",
+  "etiket": "Görsel Arşiv",
+  "geriButonMetni": "Ana Sayfa",
+  "geriButonHref": "/",
+  "varsayilanGorsel": "/images/none_img.jpg",
+  "ogeler": []
+}

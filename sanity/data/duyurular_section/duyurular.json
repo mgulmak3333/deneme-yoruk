@@ -1,0 +1,28 @@
+{
+  "eyebrow": "GÜNCEL DUYURULAR",
+  "headingPrefix": "Takımdan",
+  "headingAccent": "son gelişmeler.",
+  "description": "Yeni dönem başvuruları, atölye takvimleri ve saha süreçlerine dair tüm güncel paylaşımlar tek bir sayfada.",
+  "ctaLabel": "Duyurular Sayfasına Git",
+  "ctaHref": "/duyurular",
+  "announcements": [
+    {
+      "kod": "01",
+      "etiket": "ÜYELİK",
+      "baslik": "Yeni Dönem Takım Başvuruları",
+      "detay": "Mekanik, elektronik, yazılım ve tasarım birimleri için güncel süreç."
+    },
+    {
+      "kod": "02",
+      "etiket": "ATÖLYE",
+      "baslik": "Haftalık Prototip ve Saha Çalışmaları",
+      "detay": "Laboratuvar oturumları ve test günleri duyuru sayfasında yayınlanır."
+    },
+    {
+      "kod": "03",
+      "etiket": "TAKVİM",
+      "baslik": "Yarışma ve Etkinlik Bilgilendirmeleri",
+      "detay": "Son tarihler, sunumlar ve ekip içi planlamalar tek akışta yer alır."
+    }
+  ]
+}

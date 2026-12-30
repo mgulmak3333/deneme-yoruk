@@ -1,0 +1,167 @@
+.hakkimizda-section {
+  background-color: var(--theme-section-bg-color);
+  font-family: var(--font-geist, "Geist", -apple-system, BlinkMacSystemFont, sans-serif);
+  font-weight: 400;
+}
+
+.hakkimizda-display {
+  font-family: var(--font-geist, "Geist", -apple-system, BlinkMacSystemFont, sans-serif);
+  font-weight: 500;
+  line-height: 1.06;
+  letter-spacing: -0.03em;
+}
+
+.hakkimizda-mono {
+  font-family: var(--font-geist-mono, "Geist Mono", ui-monospace, SFMono-Regular, monospace);
+}
+
+.hakkimizda-reveal {
+  opacity: 0;
+  filter: blur(8px);
+  transform: translate3d(0, 26px, 0);
+  transition:
+    opacity 0.75s cubic-bezier(0.22, 1, 0.36, 1),
+    filter 0.75s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: var(--reveal-delay, 0ms);
+  will-change: opacity, filter, transform;
+}
+
+.hakkimizda-section.is-visible .hakkimizda-reveal {
+  opacity: 1;
+  filter: blur(0px);
+  transform: translate3d(0, 0, 0);
+}
+
+.hakkimizda-text-reveal {
+  opacity: 0;
+  filter: blur(8px);
+  transform: translate3d(0, 14px, 0);
+  transition:
+    opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1),
+    filter 0.7s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: var(--text-delay, 0ms);
+  will-change: opacity, filter, transform;
+}
+
+.hakkimizda-section.is-visible .hakkimizda-text-reveal {
+  opacity: 1;
+  filter: blur(0px);
+  transform: translate3d(0, 0, 0);
+}
+
+.hakkimizda-glass-surface {
+  background: rgba(255, 255, 255, 0.62);
+  backdrop-filter: blur(26px) saturate(160%);
+  -webkit-backdrop-filter: blur(26px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.96),
+    0 20px 48px -28px rgba(24, 24, 27, 0.16);
+  transition:
+    transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    background 0.35s ease,
+    border-color 0.35s ease,
+    box-shadow 0.35s ease;
+}
+
+@keyframes ambilightLive {
+  0%,
+  100% {
+    transform: translate3d(0px, 0px, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(0px, 4px, 0) scale(1.012);
+  }
+}
+
+/* Slider'ın ölçülen genişlik ve yüksekliğine göre orantılı taşan aydınlatma katmanı */
+.hakkimizda-ambilight-mirror {
+  --bleed-x: 1px;
+  --bleed-y: 1px;
+  top: calc(var(--bleed-y) * -1);
+  left: calc(var(--bleed-x) * -1);
+  width: calc(var(--slider-w, 100%) + var(--bleed-x) * 2);
+  height: calc(var(--slider-h, 100%) + var(--bleed-y) * 2);
+  border-radius: 15px;
+  filter: blur(26px) saturate(165%) brightness(1.05);
+  -webkit-filter: blur(26px) saturate(165%) brightness(1.05);
+  animation: ambilightLive 5.5s ease-in-out infinite;
+  transition:
+    width 0.25s ease,
+    height 0.25s ease,
+    transform 0.4s ease;
+  will-change: transform, width, height;
+}
+
+.hakkimizda-ambilight-mirror .hakkimizda-ambilight-img {
+  border-radius: 15px;
+}
+
+.hakkimizda-ambilight-img {
+  opacity: 0;
+  transition: opacity 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity;
+}
+
+.hakkimizda-ambilight-img.is-active {
+  opacity: 0.5;
+}
+
+.hakkimizda-slider-frame {
+  border-radius: 15px;
+  background: rgba(24, 24, 27, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.9),
+    0 24px 60px -28px rgba(24, 24, 27, 0.24);
+  touch-action: pan-y;
+}
+
+.hakkimizda-fade-slide {
+  border-radius: 15px;
+  opacity: 0;
+  transition: opacity 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+  will-change: opacity;
+}
+
+.hakkimizda-fade-slide.is-active {
+  opacity: 1;
+  z-index: 1;
+}
+
+.hakkimizda-embedded-overlay {
+  background: linear-gradient(
+    to top,
+    rgba(24, 24, 27, 0.68) 0%,
+    rgba(24, 24, 27, 0.28) 55%,
+    transparent 100%
+  );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hakkimizda-reveal,
+  .hakkimizda-section.is-visible .hakkimizda-reveal,
+  .hakkimizda-text-reveal,
+  .hakkimizda-section.is-visible .hakkimizda-text-reveal,
+  .hakkimizda-glass-surface,
+  .hakkimizda-fade-slide,
+  .hakkimizda-ambilight-img {
+    opacity: 1;
+    filter: none;
+    transform: none;
+    transition: none;
+  }
+
+  .hakkimizda-ambilight-mirror {
+    animation: none;
+    transform: none;
+    display: none;
+  }
+
+  .hakkimizda-fade-slide:not(.is-active) {
+    opacity: 0;
+  }
+}

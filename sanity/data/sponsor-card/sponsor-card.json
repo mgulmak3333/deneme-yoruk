@@ -1,0 +1,85 @@
+{
+  "kartlar": [
+    {
+      "id": "sponsor-1-t3mw",
+      "ad": "Sponsor 1",
+      "altYazi": "",
+      "gorsel": "https://cdn.sanity.io/images/vq0zu5mb/production/622f00522d3696284009e63ff60ea8c671c05b84-1600x900.png",
+      "gorselAlt": "Baibars Logo",
+      "href": "https://www.baibars.com.tr/",
+      "aktif": true
+    },
+    {
+      "id": "sponsor-1-p9dx",
+      "ad": "Sponsor 2",
+      "altYazi": "",
+      "gorsel": "https://cdn.sanity.io/images/vq0zu5mb/production/28fd2442785080ccb24ab2960f14018b86ef9daa-1762x681.png",
+      "gorselAlt": "Beybolat Logo",
+      "href": "",
+      "aktif": true
+    },
+    {
+      "id": "sponsor-1-ob3x",
+      "ad": "Sponsor 3",
+      "altYazi": "",
+      "gorsel": "https://cdn.sanity.io/images/vq0zu5mb/production/23a3c8bb0ac694c1cab460d5142694f721772d0e-800x280.png",
+      "gorselAlt": "DASSAD Logo",
+      "href": "",
+      "aktif": true
+    },
+    {
+      "id": "sponsor-1-pd02",
+      "ad": "Sponsor 4",
+      "altYazi": "",
+      "gorsel": "https://cdn.sanity.io/images/vq0zu5mb/production/04d4463baa0ed80d35d0e8bc9476bf6c3e3b0119-800x500.png",
+      "gorselAlt": "Electrocod Logo",
+      "href": "",
+      "aktif": true
+    },
+    {
+      "id": "sponsor-1-r7z6",
+      "ad": "Sponsor 5",
+      "altYazi": "",
+      "gorsel": "https://cdn.sanity.io/images/vq0zu5mb/production/e86f9dbef425d669fe06202a864c9a32030aa0ec-1600x1600.png",
+      "gorselAlt": "Kayacı Savunma Logo",
+      "href": "",
+      "aktif": true
+    },
+    {
+      "id": "sponsor-1-kqb2",
+      "ad": "Sponsor 6",
+      "altYazi": "",
+      "gorsel": "https://cdn.sanity.io/images/vq0zu5mb/production/10672a172ea161a75d124e36ee2b499987279f24-565x353.png",
+      "gorselAlt": "Koyuncu Savunma Logo",
+      "href": "",
+      "aktif": true
+    },
+    {
+      "id": "sponsor-1-tp8s",
+      "ad": "Sponsor 7",
+      "altYazi": "",
+      "gorsel": "https://cdn.sanity.io/images/vq0zu5mb/production/48fb0633855012c4389b408a2243b7915860e154-466x463.png",
+      "gorselAlt": "Mersin Ticaret Sanayi Odası Logo",
+      "href": "",
+      "aktif": true
+    },
+    {
+      "id": "sponsor-1-d8r4",
+      "ad": "Sponsor 8",
+      "altYazi": "",
+      "gorsel": "https://cdn.sanity.io/images/vq0zu5mb/production/f888aef45835888da493ce76b65faf818f7a6442-401x188.png",
+      "gorselAlt": "WeNET Logo",
+      "href": "",
+      "aktif": true
+    },
+    {
+      "id": "sponsor-1-97qx",
+      "ad": "Sponsor 9",
+      "altYazi": "",
+      "gorsel": "https://cdn.sanity.io/images/vq0zu5mb/production/686ace83affb32150546897f9640ecd9208a8a3f-1000x271.webp",
+      "gorselAlt": "Baymak Logo",
+      "href": "",
+      "aktif": true
+    }
+  ]
+}

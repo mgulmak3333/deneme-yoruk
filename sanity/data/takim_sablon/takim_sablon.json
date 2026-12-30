@@ -1,0 +1,57 @@
+{
+  "backLabel": "Alt Takımlar",
+  "backHref": "/#takimlar",
+  "advisorHeading": "Akademik Danışman",
+  "takimlar": {
+    "ida": {
+      "slug": "ida",
+      "ad": "İDA",
+      "alan": "Deniz",
+      "altBaslik": "İnsansız Deniz Aracı",
+      "tanitim": "Su üstü otonom seyir ve görev sistemleri geliştirme birimi.",
+      "takimHocasi": "Asya Derince",
+      "paragrafSol": "İnsansız Deniz Aracı (İDA) takımı; su üstü gövde hidrodinamiği, denge ve saha dayanımı odaklı platform mimarisi geliştirir. Farklı görev senaryolarına uyum sağlayan yapısal tasarım ve güç aktarma bileşenleri atölye sürecinde titizlikle test edilir.",
+      "paragrafSag": "Otonom rota takibi, engel kaçınma, sensör füzyonu ve telemetri sistemleriyle görev sırasında kararlı seyir hedeflenir. Anlık veri izleme, güvenli komut aktarımı ve saha doğrulama testleri tüm geliştirme sürecinin temelini oluşturur."
+    },
+    "ika": {
+      "slug": "ika",
+      "ad": "İKA",
+      "alan": "Kara",
+      "altBaslik": "İnsansız Kara Aracı",
+      "tanitim": "Zorlu arazi koşullarına uyumlu otonom kara platformu ekibi.",
+      "takimHocasi": "Musa Gülmak",
+      "paragrafSol": "İnsansız Kara Aracı (İKA) takımı; zorlu arazi, eğim ve zemin koşullarına dayanıklı mekanik şasi ve süspansiyon sistemleri üretir. Güç aktarma, enerji yönetimi ve gömülü kontrol birimleri saha dayanıklılığı gözetilerek kurgulanır.",
+      "paragrafSag": "Çevre algılama, rota takibi ve engel kaçınma algoritmaları sensör füzyonu ile desteklenerek gerçek zamanlı işletilir. Uzaktan kontrol ve otonom sürüş modları sahada yapılan testlerle adım adım olgunlaştırılır."
+    },
+    "iha": {
+      "slug": "iha",
+      "ad": "İHA",
+      "alan": "Hava",
+      "altBaslik": "İnsansız Hava Aracı",
+      "tanitim": "Otonom uçuş kontrolü, telemetri ve görev sistemleri ekibi.",
+      "takimHocasi": "Muhammed Emir",
+      "paragrafSol": "İnsansız Hava Aracı (İHA) takımı; hafiflik, yapısal rijitlik ve verimli uçuş profili odaklı gövde ve taşıyıcı sistemler tasarlar. Aerodinamik denge ile malzeme seçimi uçuş performansını destekleyecek şekilde bir araya getirilir.",
+      "paragrafSag": "Otopilot kararlılığı, gerçek zamanlı telemetri, haberleşme ve görüntü işleme sistemleriyle otonom görev icrası sağlanır. Kalkış, görev ve iniş adımları simülasyon ve saha uçuşlarıyla doğrulanır."
+    },
+    "roket": {
+      "slug": "roket",
+      "ad": "Roket",
+      "alan": "Roket",
+      "altBaslik": "Roket Takımı",
+      "tanitim": "Aviyonik mimari, kurtarma sistemleri ve yapısal roket mühendisliği.",
+      "takimHocasi": "Meryem",
+      "paragrafSol": "Roket takımı; yüksek yük ve hız profillerine dayanıklı gövde, kanatçık ve burun konisi mühendisliği üzerine çalışır. Yapısal dayanım ve aerodinamik kurgu güvenli uçuş hedefleri doğrultusunda şekillendirilir.",
+      "paragrafSag": "İrtifa, ivme ve yönelim verilerini işleyen yedekli aviyonik kartlar ile kurtarma mekanizmaları sistemin kritik katmanını oluşturur. Uçuş telemetrisi ve veri analizi her aşamada sistem güvenilirliğini destekler."
+    },
+    "robot": {
+      "slug": "robot",
+      "ad": "Robot",
+      "alan": "Robot",
+      "altBaslik": "Robotik Takımı",
+      "tanitim": "Kinematik yapı, gömülü kontrol ve otonom görev algoritmaları.",
+      "takimHocasi": "Ezel",
+      "paragrafSol": "Robotik takımı; eklem hareketleri, aktarma düzenekleri ve hassas parça yerleşimine dayalı kinematik ve mekanik sistemler geliştirir. Atölye üretimi ve montaj adımları kararlı çalışma üzerine kurulur.",
+      "paragrafSag": "Sensör geri beslemeli kapalı çevrim gömülü kontrol ile görev algoritmaları bir arada çalışarak belirlenen senaryoları otonom biçimde tamamlar. Farklı durum ve hata senaryoları yazılımsal olarak yönetilir."
+    }
+  }
+}

@@ -1,0 +1,9 @@
+@import "tailwindcss";
+
+:root{
+    --theme-section-bg-color: #F4F2EE;
+    --theme-burgundy-color:#650826;
+    --theme-black-color: #18181b;
+
+    
+}

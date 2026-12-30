@@ -1,0 +1,144 @@
+.sponsorlar-section {
+  background-color: var(--theme-section-bg-color);
+  font-family: var(--font-geist, "Geist", -apple-system, BlinkMacSystemFont, sans-serif);
+  font-weight: 400;
+}
+
+.sponsorlar-display {
+  font-family: var(--font-geist, "Geist", -apple-system, BlinkMacSystemFont, sans-serif);
+  font-weight: 500;
+  line-height: 1.06;
+  letter-spacing: -0.03em;
+}
+
+.sponsorlar-mono {
+  font-family: var(--font-geist-mono, "Geist Mono", ui-monospace, SFMono-Regular, monospace);
+}
+
+.sponsorlar-reveal {
+  opacity: 0;
+  filter: blur(8px);
+  transform: translate3d(0, 26px, 0);
+  transition:
+    opacity 0.75s cubic-bezier(0.22, 1, 0.36, 1),
+    filter 0.75s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.75s cubic-bezier(0.22, 1, 0.36, 1),
+    background 0.35s ease,
+    border-color 0.35s ease,
+    box-shadow 0.4s ease;
+  transition-delay: var(--reveal-delay, 0ms);
+  will-change: opacity, filter, transform;
+}
+
+.sponsorlar-section.is-visible .sponsorlar-reveal {
+  opacity: 1;
+  filter: blur(0px);
+  transform: translate3d(0, 0, 0);
+}
+
+/* Çerçevesiz, yan kenarları yumuşak eriyen akış alanı */
+.sponsorlar-stream {
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    #000 8%,
+    #000 92%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    #000 8%,
+    #000 92%,
+    transparent 100%
+  );
+}
+
+@keyframes sponsorBannerScroll {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.sponsorlar-track {
+  animation: sponsorBannerScroll 34s linear infinite;
+  will-change: transform;
+}
+
+.sponsorlar-stream:hover .sponsorlar-track,
+.sponsorlar-track.is-paused {
+  animation-play-state: paused;
+}
+
+/* Dümdüz hizada duran cam logo kapsülleri */
+.sponsorlar-logo-pill {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.78) 0%,
+    rgba(255, 255, 255, 0.52) 100%
+  );
+  backdrop-filter: blur(22px) saturate(165%);
+  -webkit-backdrop-filter: blur(22px) saturate(165%);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.96),
+    0 18px 40px -24px rgba(24, 24, 27, 0.16);
+  transition:
+    transform 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.35s ease,
+    background 0.35s ease,
+    box-shadow 0.4s ease;
+}
+
+.sponsorlar-logo-pill:hover {
+  transform: translate3d(0, -3px, 0);
+  border-color: rgba(101, 8, 38, 0.24);
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.94) 0%,
+    rgba(255, 255, 255, 0.74) 100%
+  );
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 1),
+    0 24px 46px -22px rgba(101, 8, 38, 0.2);
+}
+
+/* Minimal Cam Simgeli Kontrol Butonu */
+.sponsorlar-control-btn {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.76) 0%,
+    rgba(255, 255, 255, 0.52) 100%
+  );
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.96),
+    0 10px 22px -14px rgba(24, 24, 27, 0.16);
+  transition:
+    background 0.25s ease,
+    border-color 0.25s ease,
+    color 0.25s ease,
+    transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+
+
+@media (prefers-reduced-motion: reduce) {
+  .sponsorlar-reveal,
+  .sponsorlar-section.is-visible .sponsorlar-reveal,
+  .sponsorlar-track,
+  .sponsorlar-logo-pill,
+  .sponsorlar-logo-img,
+  .sponsorlar-control-btn {
+    opacity: 1;
+    filter: none;
+    transform: none;
+    animation: none;
+    transition: none;
+  }
+}

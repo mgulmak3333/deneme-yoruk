@@ -1,0 +1,143 @@
+.takimlar-section {
+  background-color: var(--theme-section-bg-color);
+  font-family: var(--font-geist, "Geist", -apple-system, BlinkMacSystemFont, sans-serif);
+  font-weight: 400;
+}
+
+.takimlar-display {
+  font-family: var(--font-geist, "Geist", -apple-system, BlinkMacSystemFont, sans-serif);
+  font-weight: 500;
+  line-height: 1.06;
+  letter-spacing: -0.03em;
+}
+
+.takimlar-title {
+  font-family: var(--font-geist, "Geist", -apple-system, BlinkMacSystemFont, sans-serif);
+  font-weight: 500;
+}
+
+.takimlar-mono {
+  font-family: var(--font-geist-mono, "Geist Mono", ui-monospace, SFMono-Regular, monospace);
+}
+
+/* Observer ile tetiklenen dış dikey yükseliş + blur giriş */
+.takimlar-reveal {
+  opacity: 0;
+  filter: blur(8px);
+  transform: translate3d(0, 26px, 0);
+  transition:
+    opacity 0.75s cubic-bezier(0.22, 1, 0.36, 1),
+    filter 0.75s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.75s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.35s ease,
+    border-color 0.35s ease,
+    box-shadow 0.4s ease;
+  transition-delay: var(--reveal-delay, 0ms);
+  will-change: opacity, filter, transform;
+}
+
+.takimlar-section.is-visible .takimlar-reveal {
+  opacity: 1;
+  filter: blur(0px);
+  transform: translate3d(0, 0, 0);
+}
+
+/* Kart içi blokların kademeli dikey yükseliş + blur girişi */
+.card-inner-reveal {
+  opacity: 0;
+  filter: blur(6px);
+  transform: translate3d(0, 14px, 0);
+  transition:
+    opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+    filter 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: var(--inner-delay, 0ms);
+  will-change: opacity, filter, transform;
+}
+
+.takimlar-section.is-visible .card-inner-reveal {
+  opacity: 1;
+  filter: blur(0px);
+  transform: translate3d(0, 0, 0);
+}
+
+/* Görünür olduktan sonra hover yükselmesi sıfır gecikmeyle çalışsın */
+.takimlar-section.is-visible .apple-glass-card {
+  transition:
+    opacity 0.75s cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay, 0ms),
+    filter 0.75s cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay, 0ms),
+    transform 0.45s cubic-bezier(0.22, 1, 0.36, 1) 0ms,
+    background 0.35s ease 0ms,
+    border-color 0.35s ease 0ms,
+    box-shadow 0.4s ease 0ms;
+}
+
+/* Apple tarzı yüksek yumuşaklıkta cam yüzey */
+.apple-glass-card {
+  background: rgba(255, 255, 255, 0.62);
+  backdrop-filter: blur(28px) saturate(160%);
+  -webkit-backdrop-filter: blur(28px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.88);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.95),
+    0 20px 50px -28px rgba(24, 24, 27, 0.14);
+}
+
+.takimlar-section.is-visible .apple-glass-card:hover {
+  background: rgba(255, 255, 255, 0.82);
+  border-color: rgba(101, 8, 38, 0.18);
+  transform: translate3d(0, -4px, 0);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 1),
+    0 28px 60px -28px rgba(24, 24, 27, 0.2);
+}
+
+/* Kart üstünden süzülen hafif cam parıltısı */
+.apple-glass-sheen {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    420px circle at 85% 0%,
+    rgba(255, 255, 255, 0.75),
+    rgba(101, 8, 38, 0.04) 45%,
+    transparent 75%
+  );
+  transition: opacity 0.5s ease;
+}
+
+.apple-glass-card:hover .apple-glass-sheen {
+  opacity: 1;
+}
+
+/* Kutusuz logo için temiz ve dengeli derinlik */
+.apple-team-logo {
+  filter: drop-shadow(0 6px 14px rgba(24, 24, 27, 0.08));
+}
+
+/* Kalıpsız domain yazısı */
+.apple-domain {
+  color: rgba(24, 24, 27, 0.72);
+  transition: color 0.3s ease;
+}
+
+.apple-glass-card:hover .apple-domain {
+  color: var(--theme-burgundy-color);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .takimlar-reveal,
+  .card-inner-reveal,
+  .takimlar-section.is-visible .takimlar-reveal,
+  .takimlar-section.is-visible .card-inner-reveal,
+  .takimlar-section.is-visible .apple-glass-card:hover,
+  .apple-glass-sheen,
+  .apple-team-logo,
+  .apple-chevron {
+    opacity: 1;
+    filter: none;
+    transform: none;
+    transition: none;
+  }
+}

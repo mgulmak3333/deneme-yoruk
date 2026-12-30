@@ -1,0 +1,248 @@
+.hero-static {
+  background: var(--theme-section-bg-color);
+  font-family: var(--font-geist, "Geist", -apple-system, BlinkMacSystemFont, sans-serif);
+  font-weight: 400;
+}
+
+.hero-display {
+  font-family: var(--font-geist, "Geist", -apple-system, BlinkMacSystemFont, sans-serif);
+  font-weight: 500;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+}
+
+.hero-mono {
+  font-family: var(--font-geist-mono, "Geist Mono", ui-monospace, SFMono-Regular, monospace);
+}
+
+.hero-static a,
+.hero-static button {
+  font-family: var(--font-geist, "Geist", -apple-system, BlinkMacSystemFont, sans-serif);
+  font-weight: 500;
+}
+
+.hero-mono a {
+  font-family: var(--font-geist-mono, "Geist Mono", ui-monospace, SFMono-Regular, monospace);
+}
+
+/* Odaklı Glassmorphism Butonlar */
+.hero-glass-primary {
+  background: linear-gradient(
+    180deg,
+    rgba(39, 39, 42, 0.88) 0%,
+    rgba(24, 24, 27, 0.94) 100%
+  );
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  backdrop-filter: blur(18px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.28),
+    0 14px 30px -12px rgba(24, 24, 27, 0.45);
+  transition:
+    background 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.hero-glass-primary:hover {
+  background: linear-gradient(
+    180deg,
+    rgba(128, 12, 49, 0.9) 0%,
+    rgba(101, 8, 38, 0.94) 100%
+  );
+  border-color: rgba(255, 255, 255, 0.36);
+  transform: translate3d(0, -1.5px, 0);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.36),
+    0 18px 34px -12px rgba(101, 8, 38, 0.52);
+}
+
+.hero-glass-secondary {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.72) 0%,
+    rgba(255, 255, 255, 0.48) 100%
+  );
+  -webkit-backdrop-filter: blur(20px) saturate(165%);
+  backdrop-filter: blur(20px) saturate(165%);
+  border: 1px solid rgba(255, 255, 255, 0.88);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.95),
+    0 12px 26px -14px rgba(24, 24, 27, 0.22);
+  transition:
+    background 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+    color 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.hero-glass-secondary:hover {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.86) 0%,
+    rgba(255, 255, 255, 0.64) 100%
+  );
+  border-color: rgba(101, 8, 38, 0.35);
+  color: var(--theme-burgundy-color);
+  transform: translate3d(0, -1.5px, 0);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 1),
+    0 16px 30px -14px rgba(101, 8, 38, 0.24);
+}
+
+.hero-btn-arrow {
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.hero-glass-primary:hover .hero-btn-arrow {
+  transform: translate(2px, -2px);
+}
+
+.hero-team-art {
+  filter: none;
+  box-shadow: none;
+}
+
+.hero-mobile-badge {
+  height: 1.15em;
+  width: 1.15em;
+  filter: drop-shadow(0 2px 6px rgba(101, 8, 38, 0.16));
+}
+
+/* Metinler için dikey blur açılışı */
+@keyframes heroBlurRise {
+  0% {
+    opacity: 0;
+    filter: blur(9px);
+    transform: translate3d(0, 16px, 0);
+  }
+  100% {
+    opacity: 1;
+    filter: blur(0);
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* Sağdaki illüstrasyon için bütünlüğü bozmayan dikey + hafif scale blur açılışı */
+@keyframes heroArtBlurRise {
+  0% {
+    opacity: 0;
+    filter: blur(11px);
+    transform: translate3d(0, 18px, 0) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    filter: blur(0);
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+/* Alt yazılar için blursuz, yumuşak opaklık + hafif dikey geçiş */
+@keyframes heroFooterFade {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* Çizginin ortadan iki yana açılması */
+@keyframes heroDividerExpand {
+  0% {
+    opacity: 0.25;
+    transform: scaleX(0.02);
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+}
+
+.hero-reveal-up {
+  opacity: 0;
+  filter: blur(9px);
+  transform: translate3d(0, 16px, 0);
+  will-change: transform, opacity, filter;
+  animation: heroBlurRise 0.95s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.hero-reveal-art {
+  opacity: 0;
+  filter: blur(11px);
+  transform: translate3d(0, 18px, 0) scale(0.985);
+  will-change: transform, opacity, filter;
+  animation: heroArtBlurRise 1.05s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.hero-divider-line {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background-color: rgba(24, 24, 27, 0.12);
+  transform-origin: center;
+  opacity: 0;
+  transform: scaleX(0.02);
+  will-change: transform, opacity;
+  animation: heroDividerExpand 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.44s forwards;
+}
+
+.hero-footer-fade {
+  opacity: 0;
+  transform: translate3d(0, 8px, 0);
+  will-change: transform, opacity;
+  animation: heroFooterFade 0.85s cubic-bezier(0.22, 1, 0.36, 1) 0.56s forwards;
+}
+
+.hero-delay-1 {
+  animation-delay: 0.08s;
+}
+
+.hero-delay-2 {
+  animation-delay: 0.18s;
+}
+
+.hero-delay-3 {
+  animation-delay: 0.29s;
+}
+
+.hero-delay-4 {
+  animation-delay: 0.4s;
+}
+
+/* Dağılmayan, sıkı ve temiz derinlik gölgesi */
+.hero-display-shadow {
+  text-shadow: 0 3px 9px rgba(24, 24, 27, 0.14) !important;
+}
+
+.hero-accent-shadow {
+  text-shadow: 0 4px 11px rgba(101, 8, 38, 0.2) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-reveal-up,
+  .hero-reveal-art,
+  .hero-divider-line,
+  .hero-footer-fade,
+  .hero-glass-primary,
+  .hero-glass-primary:hover,
+  .hero-glass-secondary,
+  .hero-glass-secondary:hover,
+  .hero-btn-arrow {
+    opacity: 1;
+    filter: none;
+    transform: none;
+    will-change: auto;
+    animation: none;
+    transition: none;
+  }
+}

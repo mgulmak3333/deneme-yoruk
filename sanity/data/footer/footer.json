@@ -1,0 +1,73 @@
+{
+  "description": "Mühendislik, tasarım, yazılım ve saha üretimini tek bir çatı altında buluşturan YÖRÜ-K Teknoloji Takımı.",
+  "teamBadgeLabel": "Araştırma Geliştirme ekibi",
+  "exploreHeading": "Keşfet",
+  "developersHeading": "Geliştiriciler",
+  "socialHeading": "Sosyal Medya",
+  "copyrightOwner": "YÖRÜ-K Teknoloji Takımı",
+  "copyrightSuffix": "Tüm hakları saklıdır.",
+  "backToTopLabel": "Yukarı çık",
+  "navigationItems": [
+    {
+      "label": "Alt Takımlar",
+      "href": "/#takimlar",
+      "sectionId": "takimlar"
+    },
+    {
+      "label": "Hakkımızda",
+      "href": "/#hakkimizda",
+      "sectionId": "hakkimizda"
+    },
+    {
+      "label": "Duyurular",
+      "href": "/#duyurular",
+      "sectionId": "duyurular"
+    },
+    {
+      "label": "Sponsorlar",
+      "href": "/#sponsorlar",
+      "sectionId": "sponsorlar"
+    },
+    {
+      "label": "İletişim",
+      "href": "/iletisim",
+      "sectionId": ""
+    }
+  ],
+  "developers": [
+    {
+      "name": "Musa Gülmak",
+      "href": "https://github.com/mgulmak3333"
+    },
+    {
+      "name": "Asya Derince",
+      "href": "https://github.com/aasyaderinncess00-alt"
+    },
+    {
+      "name": "Ezel Dibek",
+      "href": "https://github.com/EzelDibek"
+    },
+    {
+      "name": "Muhammed Emir Arslan",
+      "href": "https://github.com/EmirArslan47"
+    }
+  ],
+  "socialLinks": [
+    {
+      "name": "YouTube",
+      "href": "https://www.instagram.com/rnusa_gk01/"
+    },
+    {
+      "name": "Twitter",
+      "href": "https://www.instagram.com/rnusa_gk01/"
+    },
+    {
+      "name": "LinkedIn",
+      "href": "https://www.instagram.com/rnusa_gk01/"
+    },
+    {
+      "name": "Instagram",
+      "href": "https://www.instagram.com/rnusa_gk01/"
+    }
+  ]
+}

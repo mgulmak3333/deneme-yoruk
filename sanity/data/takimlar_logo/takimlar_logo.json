@@ -1,0 +1,50 @@
+{
+  "baslik": "Alt Takım Logoları",
+  "logolar": [
+    {
+      "id": "takim-logo-ida",
+      "takimKodu": "01",
+      "takimAdi": "İDA",
+      "altAciklama": "İnsansız Deniz Aracı",
+      "logo": "https://cdn.sanity.io/images/vq0zu5mb/production/eba0e0755b60da88da12943f0e83192cdbb15841-1277x1277.png",
+      "logoAlt": "İDA Alt Takımı Logosu",
+      "aktif": true
+    },
+    {
+      "id": "takim-logo-ika",
+      "takimKodu": "02",
+      "takimAdi": "İKA",
+      "altAciklama": "İnsansız Kara Aracı",
+      "logo": "https://cdn.sanity.io/images/vq0zu5mb/production/a830d2d9a4720fad236f17971a7746ecb8e86b15-1277x1232.png",
+      "logoAlt": "İKA Alt Takımı Logosu",
+      "aktif": true
+    },
+    {
+      "id": "takim-logo-iha",
+      "takimKodu": "03",
+      "takimAdi": "İHA",
+      "altAciklama": "İnsansız Hava Aracı",
+      "logo": "https://cdn.sanity.io/images/vq0zu5mb/production/8d653570d1eb9e9b49280cec0600ea55bc9913e1-1277x1322.png",
+      "logoAlt": "İHA Alt Takımı Logosu",
+      "aktif": true
+    },
+    {
+      "id": "takim-logo-roket",
+      "takimKodu": "04",
+      "takimAdi": "Roket",
+      "altAciklama": "Yüksek İrtifa Sistemleri",
+      "logo": "https://cdn.sanity.io/images/vq0zu5mb/production/dd2381136e9e3770ed91f7ddc2ba40cb047ab727-1277x1277.png",
+      "logoAlt": "Roket Alt Takımı Logosu",
+      "aktif": true
+    },
+    {
+      "id": "takim-logo-robot",
+      "takimKodu": "05",
+      "takimAdi": "Robot",
+      "altAciklama": "Otonom Robotik Sistemler",
+      "logo": "https://cdn.sanity.io/images/vq0zu5mb/production/44255d557a0c03eeaa4970801d854901822b30f4-1277x1274.png",
+      "logoAlt": "Robot Alt Takımı Logosu",
+      "aktif": true
+    }
+  ]
+}
