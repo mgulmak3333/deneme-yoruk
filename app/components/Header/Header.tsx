@@ -35,17 +35,65 @@ type HeaderValues = {
   contactHref: string;
 };
 
-const DEFAULT_HEADER_VALUES: HeaderValues = {
-  subTeamsLabel: "Duyurular",
-  subTeamsHref: "/#duyurular",
-  aboutLabel: "Takımlar",
-  aboutHref: "/#takimlar",
-  announcementsLabel: "Hakkımızda",
-  announcementsHref: "/#hakkimizda",
-  sponsorsLabel: "Sponsorlar",
-  sponsorsHref: "/#sponsorlar",
-  contactLabel: "Sosyal Medya",
-  contactHref: "/#sosyal_medya",
+const STORAGE_KEY = "yoruk_header_live_cache_v1";
+
+const EMPTY_HEADER_VALUES: HeaderValues = {
+  subTeamsLabel: "",
+  subTeamsHref: "",
+  aboutLabel: "",
+  aboutHref: "",
+  announcementsLabel: "",
+  announcementsHref: "",
+  sponsorsLabel: "",
+  sponsorsHref: "",
+  contactLabel: "",
+  contactHref: "",
+};
+
+const normalizeHeaderValues = (
+  source?: Partial<HeaderTextsProp> | null
+): HeaderValues => ({
+  subTeamsLabel: source?.subTeamsLabel?.trim() ?? "",
+  subTeamsHref: source?.subTeamsHref?.trim() ?? "",
+  aboutLabel: source?.aboutLabel?.trim() ?? "",
+  aboutHref: source?.aboutHref?.trim() ?? "",
+  announcementsLabel: source?.announcementsLabel?.trim() ?? "",
+  announcementsHref: source?.announcementsHref?.trim() ?? "",
+  sponsorsLabel: source?.sponsorsLabel?.trim() ?? "",
+  sponsorsHref: source?.sponsorsHref?.trim() ?? "",
+  contactLabel: source?.contactLabel?.trim() ?? "",
+  contactHref: source?.contactHref?.trim() ?? "",
+});
+
+const readCachedHeader = (customTexts?: HeaderTextsProp): HeaderValues => {
+  const propValues = normalizeHeaderValues(customTexts);
+  const hasPropValues = Object.values(propValues).some((v) => v.length > 0);
+  if (hasPropValues) {
+    return propValues;
+  }
+
+  if (typeof window === "undefined") {
+    return EMPTY_HEADER_VALUES;
+  }
+
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return EMPTY_HEADER_VALUES;
+    const parsed = JSON.parse(raw) as Partial<HeaderValues>;
+    return normalizeHeaderValues(parsed);
+  } catch {
+    return EMPTY_HEADER_VALUES;
+  }
+};
+
+const writeCachedHeader = (values: HeaderValues) => {
+  if (typeof window === "undefined") return;
+
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(values));
+  } catch {
+    // Depolama erişilemezse sessizce geçilir
+  }
 };
 
 const extractSectionId = (href: string): string | null => {
@@ -62,8 +110,9 @@ export default function Header({ customTexts }: HeaderProps) {
   const pathname = usePathname();
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [liveHeader, setLiveHeader] =
-    useState<HeaderValues>(DEFAULT_HEADER_VALUES);
+  const [liveHeader, setLiveHeader] = useState<HeaderValues>(() =>
+    readCachedHeader(customTexts)
+  );
 
   useEffect(() => {
     let active = true;
@@ -81,39 +130,12 @@ export default function Header({ customTexts }: HeaderProps) {
         };
 
         if (active && json.ok && json.data) {
-          setLiveHeader({
-            subTeamsLabel:
-              json.data.subTeamsLabel?.trim() ||
-              DEFAULT_HEADER_VALUES.subTeamsLabel,
-            subTeamsHref:
-              json.data.subTeamsHref?.trim() ||
-              DEFAULT_HEADER_VALUES.subTeamsHref,
-            aboutLabel:
-              json.data.aboutLabel?.trim() || DEFAULT_HEADER_VALUES.aboutLabel,
-            aboutHref:
-              json.data.aboutHref?.trim() || DEFAULT_HEADER_VALUES.aboutHref,
-            announcementsLabel:
-              json.data.announcementsLabel?.trim() ||
-              DEFAULT_HEADER_VALUES.announcementsLabel,
-            announcementsHref:
-              json.data.announcementsHref?.trim() ||
-              DEFAULT_HEADER_VALUES.announcementsHref,
-            sponsorsLabel:
-              json.data.sponsorsLabel?.trim() ||
-              DEFAULT_HEADER_VALUES.sponsorsLabel,
-            sponsorsHref:
-              json.data.sponsorsHref?.trim() ||
-              DEFAULT_HEADER_VALUES.sponsorsHref,
-            contactLabel:
-              json.data.contactLabel?.trim() ||
-              DEFAULT_HEADER_VALUES.contactLabel,
-            contactHref:
-              json.data.contactHref?.trim() ||
-              DEFAULT_HEADER_VALUES.contactHref,
-          });
+          const nextValues = normalizeHeaderValues(json.data);
+          setLiveHeader(nextValues);
+          writeCachedHeader(nextValues);
         }
       } catch {
-        // Ağ hatasında varsayılan veya mevcut değerler korunur
+        // Ağ hatasında mevcut değerler korunur
       }
     };
 
@@ -124,24 +146,21 @@ export default function Header({ customTexts }: HeaderProps) {
     };
   }, [pathname]);
 
+  const propValues = normalizeHeaderValues(customTexts);
+
   const resolved: HeaderValues = {
-    subTeamsLabel:
-      customTexts?.subTeamsLabel?.trim() || liveHeader.subTeamsLabel,
-    subTeamsHref:
-      customTexts?.subTeamsHref?.trim() || liveHeader.subTeamsHref,
-    aboutLabel: customTexts?.aboutLabel?.trim() || liveHeader.aboutLabel,
-    aboutHref: customTexts?.aboutHref?.trim() || liveHeader.aboutHref,
+    subTeamsLabel: propValues.subTeamsLabel || liveHeader.subTeamsLabel,
+    subTeamsHref: propValues.subTeamsHref || liveHeader.subTeamsHref || "/",
+    aboutLabel: propValues.aboutLabel || liveHeader.aboutLabel,
+    aboutHref: propValues.aboutHref || liveHeader.aboutHref || "/",
     announcementsLabel:
-      customTexts?.announcementsLabel?.trim() || liveHeader.announcementsLabel,
+      propValues.announcementsLabel || liveHeader.announcementsLabel,
     announcementsHref:
-      customTexts?.announcementsHref?.trim() || liveHeader.announcementsHref,
-    sponsorsLabel:
-      customTexts?.sponsorsLabel?.trim() || liveHeader.sponsorsLabel,
-    sponsorsHref:
-      customTexts?.sponsorsHref?.trim() || liveHeader.sponsorsHref,
-    contactLabel:
-      customTexts?.contactLabel?.trim() || liveHeader.contactLabel,
-    contactHref: customTexts?.contactHref?.trim() || liveHeader.contactHref,
+      propValues.announcementsHref || liveHeader.announcementsHref || "/",
+    sponsorsLabel: propValues.sponsorsLabel || liveHeader.sponsorsLabel,
+    sponsorsHref: propValues.sponsorsHref || liveHeader.sponsorsHref || "/",
+    contactLabel: propValues.contactLabel || liveHeader.contactLabel,
+    contactHref: propValues.contactHref || liveHeader.contactHref || "/",
   };
 
   const navItems = [
