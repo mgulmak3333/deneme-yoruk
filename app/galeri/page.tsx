@@ -169,39 +169,46 @@ function normalizeGaleriVerisi(
 ): GaleriSayfaVerisi {
   const obj =
     typeof raw === "object" && raw !== null
-      ? (raw as Partial<GaleriSayfaVerisi>)
+      ? (raw as Record<string, unknown>)
       : {};
 
   const hamOgeler = Array.isArray(obj.ogeler) ? obj.ogeler : fallback.ogeler;
   const ogeler: GaleriOgesi[] = hamOgeler
     .filter(
-      (item): item is Partial<GaleriOgesi> =>
+      (item): item is Record<string, unknown> =>
         typeof item === "object" && item !== null
     )
-    .map((item, idx) => ({
-      id:
-        typeof item.id === "string" && item.id.trim()
-          ? item.id.trim()
-          : `galeri-${idx + 1}`,
-      aracAdi: typeof item.aracAdi === "string" ? item.aracAdi.trim() : "",
-      kategori: typeof item.kategori === "string" ? item.kategori.trim() : "",
-      tarih: typeof item.tarih === "string" ? item.tarih.trim() : "",
-      ozet: typeof item.ozet === "string" ? item.ozet.trim() : "",
-      gorsel: typeof item.gorsel === "string" ? item.gorsel.trim() : "",
-      gorselAlt:
-        typeof item.gorselAlt === "string" ? item.gorselAlt.trim() : "",
-      ekGorseller: Array.isArray(item.ekGorseller)
+    .map((item, idx) => {
+      const hamEkGorseller = Array.isArray(item.ekGorseller)
         ? item.ekGorseller
-            .filter(
-              (ek): ek is Partial<GaleriEkGorsel> =>
-                typeof ek === "object" && ek !== null
-            )
-            .map((ek) => ({
-              url: typeof ek.url === "string" ? ek.url.trim() : "",
-              alt: typeof ek.alt === "string" ? ek.alt.trim() : "",
-            }))
-        : [],
-    }));
+        : [];
+
+      const ekGorseller: GaleriEkGorsel[] = hamEkGorseller
+        .filter(
+          (ek): ek is Record<string, unknown> =>
+            typeof ek === "object" && ek !== null
+        )
+        .map((ek) => ({
+          url: typeof ek.url === "string" ? ek.url.trim() : "",
+          alt: typeof ek.alt === "string" ? ek.alt.trim() : "",
+        }));
+
+      return {
+        id:
+          typeof item.id === "string" && item.id.trim()
+            ? item.id.trim()
+            : `galeri-${idx + 1}`,
+        aracAdi: typeof item.aracAdi === "string" ? item.aracAdi.trim() : "",
+        kategori:
+          typeof item.kategori === "string" ? item.kategori.trim() : "",
+        tarih: typeof item.tarih === "string" ? item.tarih.trim() : "",
+        ozet: typeof item.ozet === "string" ? item.ozet.trim() : "",
+        gorsel: typeof item.gorsel === "string" ? item.gorsel.trim() : "",
+        gorselAlt:
+          typeof item.gorselAlt === "string" ? item.gorselAlt.trim() : "",
+        ekGorseller,
+      };
+    });
 
   return {
     sayfaBasligi:
