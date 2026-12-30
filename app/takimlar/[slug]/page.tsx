@@ -5,8 +5,6 @@ import { notFound, useParams } from "next/navigation";
 import { useEffect, useState, type CSSProperties } from "react";
 import Header from "../../components/Header/Header";
 import Footer from "../../components/Footer/Footer";
-import sablonJson from "../../../sanity/data/takim_sablon/takim_sablon.json";
-import takimlarLogoJson from "../../../sanity/data/takimlar_logo/takimlar_logo.json";
 
 import "./alt_takimlar.css";
 
@@ -37,6 +35,30 @@ interface TakimLogoJsonEntry {
   logoAlt?: string;
   aktif?: boolean;
 }
+
+interface LogoEntry {
+  logo: string;
+  logoAlt?: string;
+}
+
+interface SablonCachePayload {
+  config: SablonConfig;
+  logoMap: Record<string, LogoEntry>;
+}
+
+const STORAGE_KEY = "yoruk_takim_sablon_live_cache_v1";
+
+const EMPTY_SABLON_CONFIG: SablonConfig = {
+  backLabel: "",
+  backHref: "",
+  advisorHeading: "",
+  takimlar: {},
+};
+
+const EMPTY_CACHE_PAYLOAD: SablonCachePayload = {
+  config: EMPTY_SABLON_CONFIG,
+  logoMap: {},
+};
 
 const STATIC_SAHA_GORSELLERI: Record<
   string,
@@ -74,7 +96,7 @@ function getStr(
   fallback = ""
 ): string {
   const val = rec[key];
-  return typeof val === "string" ? val : fallback;
+  return typeof val === "string" ? val.trim() : fallback;
 }
 
 function normalizeKey(value: string): string {
@@ -92,9 +114,7 @@ function normalizeKey(value: string): string {
     .replace(/^-+|-+$/g, "");
 }
 
-function buildLogoMap(
-  raw: unknown
-): Record<string, { logo: string; logoAlt?: string }> {
+function buildLogoMap(raw: unknown): Record<string, LogoEntry> {
   const root = isRecord(raw) ? raw : {};
   const list = Array.isArray(root.logolar)
     ? root.logolar
@@ -102,19 +122,19 @@ function buildLogoMap(
       ? raw
       : [];
 
-  const map: Record<string, { logo: string; logoAlt?: string }> = {};
+  const map: Record<string, LogoEntry> = {};
 
   for (const item of list) {
     if (!isRecord(item)) continue;
     if (item.aktif === false) continue;
 
-    const logoUrl = getStr(item, "logo").trim();
+    const logoUrl = getStr(item, "logo");
     if (!logoUrl) continue;
 
-    const logoAlt = getStr(item, "logoAlt").trim() || undefined;
-    const rawAd = getStr(item, "takimAdi").trim();
-    const rawId = getStr(item, "id").trim().toLowerCase();
-    const rawKod = getStr(item, "takimKodu").trim();
+    const logoAlt = getStr(item, "logoAlt") || undefined;
+    const rawAd = getStr(item, "takimAdi");
+    const rawId = getStr(item, "id").toLowerCase();
+    const rawKod = getStr(item, "takimKodu");
 
     const keys = new Set<string>();
     if (rawAd) {
@@ -139,9 +159,12 @@ function buildLogoMap(
   return map;
 }
 
-function buildSablonConfig(raw: unknown): SablonConfig {
+function buildSablonConfig(
+  raw: unknown,
+  fallback: SablonConfig = EMPTY_SABLON_CONFIG
+): SablonConfig {
   const root = isRecord(raw) ? raw : {};
-  const rawMap = isRecord(root.takimlar) ? root.takimlar : {};
+  const rawMap = isRecord(root.takimlar) ? root.takimlar : fallback.takimlar;
   const map: Record<string, TakimDetay> = {};
 
   for (const [key, entry] of Object.entries(rawMap)) {
@@ -150,7 +173,7 @@ function buildSablonConfig(raw: unknown): SablonConfig {
     if (!cleanKey) continue;
 
     map[cleanKey] = {
-      slug: getStr(entry, "slug", cleanKey).trim().toLowerCase() || cleanKey,
+      slug: getStr(entry, "slug", cleanKey).toLowerCase() || cleanKey,
       ad: getStr(entry, "ad", cleanKey.toUpperCase()),
       alan: getStr(entry, "alan"),
       altBaslik: getStr(entry, "altBaslik"),
@@ -162,15 +185,42 @@ function buildSablonConfig(raw: unknown): SablonConfig {
   }
 
   return {
-    backLabel: getStr(root, "backLabel", "Alt Takımlar"),
-    backHref: getStr(root, "backHref", "/#takimlar"),
-    advisorHeading: getStr(root, "advisorHeading", "Akademik Danışman"),
+    backLabel: getStr(root, "backLabel", fallback.backLabel),
+    backHref: getStr(root, "backHref", fallback.backHref),
+    advisorHeading: getStr(root, "advisorHeading", fallback.advisorHeading),
     takimlar: map,
   };
 }
 
-const initialConfig: SablonConfig = buildSablonConfig(sablonJson);
-const initialLogoMap = buildLogoMap(takimlarLogoJson);
+function readCachedSablon(): SablonCachePayload {
+  if (typeof window === "undefined") {
+    return EMPTY_CACHE_PAYLOAD;
+  }
+
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return EMPTY_CACHE_PAYLOAD;
+    const parsed = JSON.parse(raw) as Partial<SablonCachePayload>;
+    return {
+      config: buildSablonConfig(parsed?.config, EMPTY_SABLON_CONFIG),
+      logoMap: isRecord(parsed?.logoMap)
+        ? (parsed.logoMap as Record<string, LogoEntry>)
+        : {},
+    };
+  } catch {
+    return EMPTY_CACHE_PAYLOAD;
+  }
+}
+
+function writeCachedSablon(payload: SablonCachePayload) {
+  if (typeof window === "undefined") return;
+
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+  } catch {
+    // Depolama erişilemezse sessizce geçilir
+  }
+}
 
 export default function TakimDetayPage() {
   const routeParams = useParams<{ slug?: string | string[] }>();
@@ -178,11 +228,12 @@ export default function TakimDetayPage() {
     ? routeParams.slug[0]
     : routeParams?.slug;
 
-  const [config, setConfig] = useState<SablonConfig>(initialConfig);
-  const [logoMap, setLogoMap] =
-    useState<Record<string, { logo: string; logoAlt?: string }>>(
-      initialLogoMap
-    );
+  const initialCache = readCachedSablon();
+  const [config, setConfig] = useState<SablonConfig>(initialCache.config);
+  const [logoMap, setLogoMap] = useState<Record<string, LogoEntry>>(
+    initialCache.logoMap
+  );
+  const [isSyncing, setIsSyncing] = useState(true);
 
   const slugKey = rawSlug ? rawSlug.toLowerCase() : "";
   const takim = slugKey ? config.takimlar[slugKey] : undefined;
@@ -195,44 +246,75 @@ export default function TakimDetayPage() {
 
   const aktifLogo = matchedLogo?.logo ?? "";
   const aktifLogoAlt =
-    matchedLogo?.logoAlt || `${takim?.ad ?? ""} Alt Takımı Logosu`;
+    matchedLogo?.logoAlt ||
+    (takim?.ad ? `${takim.ad} Alt Takımı Logosu` : "");
 
   const [entered, setEntered] = useState(false);
 
   useEffect(() => {
     let active = true;
 
-    fetch("/api/takim-sablon-route", { cache: "no-store" })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((result: { ok?: boolean; data?: unknown } | null) => {
-        if (!active || !result?.ok || !result.data) return;
-        setConfig(buildSablonConfig(result.data));
-      })
-      .catch(() => {
-        // Başlangıç JSON verisi zaten yüklü
-      });
+    const loadSablonData = async () => {
+      try {
+        const [sablonRes, logoRes] = await Promise.all([
+          fetch(`/api/takim-sablon-route?_t=${Date.now()}`, {
+            cache: "no-store",
+          }),
+          fetch(`/api/takim-logolar-route?_t=${Date.now()}`, {
+            cache: "no-store",
+          }),
+        ]);
 
-    fetch("/api/takim-logolar-route", { cache: "no-store" })
-      .then((res) => (res.ok ? res.json() : null))
-      .then(
-        (
-          result: {
-            ok?: boolean;
-            data?: { logolar?: TakimLogoJsonEntry[] };
-          } | null
-        ) => {
-          if (!active || !result?.ok || !result.data) return;
-          setLogoMap(buildLogoMap(result.data));
+        const sablonJson = sablonRes.ok
+          ? ((await sablonRes.json()) as { ok?: boolean; data?: unknown })
+          : null;
+
+        const logoJson = logoRes.ok
+          ? ((await logoRes.json()) as {
+              ok?: boolean;
+              data?: { logolar?: TakimLogoJsonEntry[] };
+            })
+          : null;
+
+        if (!active) return;
+
+        setConfig((prevConfig) => {
+          const nextConfig =
+            sablonJson?.ok && sablonJson.data
+              ? buildSablonConfig(sablonJson.data, prevConfig)
+              : prevConfig;
+
+          setLogoMap((prevLogos) => {
+            const nextLogos =
+              logoJson?.ok && logoJson.data
+                ? buildLogoMap(logoJson.data)
+                : prevLogos;
+
+            writeCachedSablon({
+              config: nextConfig,
+              logoMap: nextLogos,
+            });
+
+            return nextLogos;
+          });
+
+          return nextConfig;
+        });
+      } catch {
+        // Ağ hatasında mevcut veriler korunur
+      } finally {
+        if (active) {
+          setIsSyncing(false);
         }
-      )
-      .catch(() => {
-        // Başlangıç logo JSON verisi zaten yüklü
-      });
+      }
+    };
+
+    loadSablonData();
 
     return () => {
       active = false;
     };
-  }, []);
+  }, [rawSlug]);
 
   useEffect(() => {
     setEntered(false);
@@ -245,11 +327,16 @@ export default function TakimDetayPage() {
     return () => window.cancelAnimationFrame(raf);
   }, [rawSlug]);
 
-  if (!rawSlug || !takim) {
+  if (!rawSlug) {
     notFound();
   }
 
-  const hocaAdi = takim.takimHocasi?.trim();
+  if (!takim && !isSyncing) {
+    notFound();
+  }
+
+  const hocaAdi = takim?.takimHocasi?.trim();
+  const backHref = config.backHref || "/#takimlar";
 
   return (
     <div
@@ -269,11 +356,11 @@ export default function TakimDetayPage() {
             >
               <span className="alt-takim-mono inline-flex items-center gap-2 text-xs font-medium tracking-[0.16em] text-[#18181B]/72 uppercase">
                 <span className="h-1.5 w-1.5 rounded-full bg-[#650826]" />
-                <span>{takim.alan}</span>
+                <span>{takim?.alan ?? ""}</span>
               </span>
 
               <Link
-                href={config.backHref}
+                href={backHref}
                 className="inline-flex items-center gap-1.5 text-xs font-medium text-[#18181B]/65 transition-colors hover:text-[#18181B]"
               >
                 <span aria-hidden="true">←</span>
@@ -297,11 +384,13 @@ export default function TakimDetayPage() {
 
               <div className="min-w-0">
                 <h1 className="text-3xl leading-[1.06] font-semibold tracking-[-0.03em] text-[#18181B] sm:text-4xl">
-                  {takim.ad}
-                  <span className="alt-takim-title-dot">.</span>
+                  {takim?.ad ?? ""}
+                  {takim?.ad ? (
+                    <span className="alt-takim-title-dot">.</span>
+                  ) : null}
                 </h1>
                 <p className="alt-takim-mono mt-1.5 text-xs tracking-[0.04em] text-[#18181B]/58 sm:text-[13px]">
-                  {takim.altBaslik}
+                  {takim?.altBaslik ?? ""}
                 </p>
               </div>
             </div>
@@ -311,7 +400,7 @@ export default function TakimDetayPage() {
               style={{ "--enter-delay": "200ms" } as CSSProperties}
               className="alt-takim-enter mt-4 max-w-2xl text-sm leading-relaxed text-[#18181B]/68"
             >
-              {takim.tanitim}
+              {takim?.tanitim ?? ""}
             </p>
 
             {/* Hakkımızda ile Aynı En-Boy Oranına Sahip Tek Görsel Kutusu */}
@@ -338,10 +427,10 @@ export default function TakimDetayPage() {
             >
               <div className="grid grid-cols-1 gap-6 md:grid-cols-2 md:gap-10">
                 <p className="text-[15px] leading-[1.72] text-[#18181B]/76 sm:text-base">
-                  {takim.paragrafSol}
+                  {takim?.paragrafSol ?? ""}
                 </p>
                 <p className="text-[15px] leading-[1.72] text-[#18181B]/76 sm:text-base">
-                  {takim.paragrafSag}
+                  {takim?.paragrafSag ?? ""}
                 </p>
               </div>
             </div>

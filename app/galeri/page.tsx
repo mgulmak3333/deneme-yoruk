@@ -54,9 +54,19 @@ interface SayfaDurumu {
   gecersizSayfa: boolean;
 }
 
+const STORAGE_KEY = "yoruk_galeri_live_cache_v1";
 const SAYFA_BASI_KART = 6;
 const MAKS_GECERLI_SAYFA = 10000;
 const VARSAYILAN_GORSEL = "/images/none_img.jpg";
+
+const EMPTY_GALERI_VERISI: GaleriSayfaVerisi = {
+  sayfaBasligi: "",
+  etiket: "",
+  geriButonMetni: "",
+  geriButonHref: "",
+  varsayilanGorsel: "",
+  ogeler: [],
+};
 
 const TR_AYLAR = [
   "Ocak",
@@ -153,6 +163,94 @@ function guvenliGorselUrl(aday: string | undefined, varsayilan: string): string 
   return varsayilan;
 }
 
+function normalizeGaleriVerisi(
+  raw: unknown,
+  fallback: GaleriSayfaVerisi = EMPTY_GALERI_VERISI
+): GaleriSayfaVerisi {
+  const obj =
+    typeof raw === "object" && raw !== null
+      ? (raw as Partial<GaleriSayfaVerisi>)
+      : {};
+
+  const hamOgeler = Array.isArray(obj.ogeler) ? obj.ogeler : fallback.ogeler;
+  const ogeler: GaleriOgesi[] = hamOgeler
+    .filter(
+      (item): item is Partial<GaleriOgesi> =>
+        typeof item === "object" && item !== null
+    )
+    .map((item, idx) => ({
+      id:
+        typeof item.id === "string" && item.id.trim()
+          ? item.id.trim()
+          : `galeri-${idx + 1}`,
+      aracAdi: typeof item.aracAdi === "string" ? item.aracAdi.trim() : "",
+      kategori: typeof item.kategori === "string" ? item.kategori.trim() : "",
+      tarih: typeof item.tarih === "string" ? item.tarih.trim() : "",
+      ozet: typeof item.ozet === "string" ? item.ozet.trim() : "",
+      gorsel: typeof item.gorsel === "string" ? item.gorsel.trim() : "",
+      gorselAlt:
+        typeof item.gorselAlt === "string" ? item.gorselAlt.trim() : "",
+      ekGorseller: Array.isArray(item.ekGorseller)
+        ? item.ekGorseller
+            .filter(
+              (ek): ek is Partial<GaleriEkGorsel> =>
+                typeof ek === "object" && ek !== null
+            )
+            .map((ek) => ({
+              url: typeof ek.url === "string" ? ek.url.trim() : "",
+              alt: typeof ek.alt === "string" ? ek.alt.trim() : "",
+            }))
+        : [],
+    }));
+
+  return {
+    sayfaBasligi:
+      typeof obj.sayfaBasligi === "string"
+        ? obj.sayfaBasligi.trim()
+        : fallback.sayfaBasligi,
+    etiket:
+      typeof obj.etiket === "string" ? obj.etiket.trim() : fallback.etiket,
+    geriButonMetni:
+      typeof obj.geriButonMetni === "string"
+        ? obj.geriButonMetni.trim()
+        : fallback.geriButonMetni,
+    geriButonHref:
+      typeof obj.geriButonHref === "string"
+        ? obj.geriButonHref.trim()
+        : fallback.geriButonHref,
+    varsayilanGorsel:
+      typeof obj.varsayilanGorsel === "string"
+        ? obj.varsayilanGorsel.trim()
+        : fallback.varsayilanGorsel,
+    ogeler,
+  };
+}
+
+function readCachedGaleri(): GaleriSayfaVerisi {
+  if (typeof window === "undefined") {
+    return EMPTY_GALERI_VERISI;
+  }
+
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return EMPTY_GALERI_VERISI;
+    const parsed = JSON.parse(raw) as unknown;
+    return normalizeGaleriVerisi(parsed, EMPTY_GALERI_VERISI);
+  } catch {
+    return EMPTY_GALERI_VERISI;
+  }
+}
+
+function writeCachedGaleri(values: GaleriSayfaVerisi) {
+  if (typeof window === "undefined") return;
+
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(values));
+  } catch {
+    // Depolama erişilemezse sessizce geçilir
+  }
+}
+
 function sayfaNumaralariniOlustur(
   aktifSayfa: number,
   toplamSayfa: number
@@ -194,7 +292,7 @@ function ogeleriGorsellereDonustur(
   const anaAlt =
     oge.gorselAlt && oge.gorselAlt.trim() !== ""
       ? oge.gorselAlt
-      : oge.aracAdi || "Galeri görseli";
+      : oge.aracAdi || "";
 
   const liste: SeciliGaleriGorseli[] = [{ src: anaSrc, alt: anaAlt }];
 
@@ -204,7 +302,9 @@ function ogeleriGorsellereDonustur(
       const ekAlt =
         ek.alt && ek.alt.trim() !== ""
           ? ek.alt
-          : `${oge.aracAdi || "Araç"} - ${idx + 1}`;
+          : oge.aracAdi
+            ? `${oge.aracAdi} - ${idx + 1}`
+            : "";
       liste.push({ src: ekSrc, alt: ekAlt });
     });
   }
@@ -217,16 +317,13 @@ function GaleriIcerik() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
+  const initialCache = readCachedGaleri();
+  const hasCachedData =
+    Boolean(initialCache.sayfaBasligi) || initialCache.ogeler.length > 0;
+
   const [entered, setEntered] = useState(false);
-  const [loading, setLoading] = useState(true);
-  const [data, setData] = useState<GaleriSayfaVerisi>({
-    sayfaBasligi: "Galeri",
-    etiket: "Araç ve Saha Arşivi",
-    geriButonMetni: "Ana Sayfa",
-    geriButonHref: "/",
-    varsayilanGorsel: VARSAYILAN_GORSEL,
-    ogeler: [],
-  });
+  const [loading, setLoading] = useState(!hasCachedData);
+  const [data, setData] = useState<GaleriSayfaVerisi>(initialCache);
   const [onizleme, setOnizleme] = useState<AktifOnizleme | null>(null);
 
   useEffect(() => {
@@ -237,30 +334,34 @@ function GaleriIcerik() {
     });
 
     let active = true;
-    fetch("/api/galeri-route", { cache: "no-store" })
-      .then((res) => res.json())
-      .then((json) => {
-        if (!active) return;
-        if (json?.ok && json?.data) {
-          setData({
-            sayfaBasligi: json.data.sayfaBasligi || "Galeri",
-            etiket: json.data.etiket || "Araç ve Saha Arşivi",
-            geriButonMetni: json.data.geriButonMetni || "Ana Sayfa",
-            geriButonHref: json.data.geriButonHref || "/",
-            varsayilanGorsel: guvenliGorselUrl(
-              json.data.varsayilanGorsel,
-              VARSAYILAN_GORSEL
-            ),
-            ogeler: Array.isArray(json.data.ogeler) ? json.data.ogeler : [],
+
+    const loadGaleriData = async () => {
+      try {
+        const res = await fetch(`/api/galeri-route?_t=${Date.now()}`, {
+          cache: "no-store",
+        });
+        if (!res.ok) return;
+
+        const json = (await res.json()) as {
+          ok?: boolean;
+          data?: unknown;
+        };
+
+        if (active && json?.ok && json?.data) {
+          setData((prev) => {
+            const next = normalizeGaleriVerisi(json.data, prev);
+            writeCachedGaleri(next);
+            return next;
           });
         }
-      })
-      .catch(() => {
-        // Hata durumunda varsayılan boş yapı korunur
-      })
-      .finally(() => {
+      } catch {
+        // Ağ hatasında mevcut veriler korunur
+      } finally {
         if (active) setLoading(false);
-      });
+      }
+    };
+
+    loadGaleriData();
 
     return () => {
       active = false;
@@ -426,7 +527,7 @@ function GaleriIcerik() {
                       type="button"
                       onClick={() =>
                         setOnizleme({
-                          aracAdi: oge.aracAdi || "Araç",
+                          aracAdi: oge.aracAdi || "",
                           kategori: oge.kategori || "",
                           tarih: oge.tarih || "",
                           ozet: oge.ozet || "",
@@ -572,7 +673,7 @@ function GaleriIcerik() {
         <div
           role="dialog"
           aria-modal="true"
-          aria-label={onizleme.aracAdi}
+          aria-label={onizleme.aracAdi || "Galeri önizleme"}
           onClick={() => setOnizleme(null)}
           className="fixed inset-0 z-50 flex items-center justify-center bg-[#18181B]/65 p-4 backdrop-blur-sm sm:p-6"
         >
