@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import duyurularJson from "../../../sanity/data/duyurular_section/duyurular.json";
 import "./Duyurular.css";
 
 interface DuyuruBasligi {
@@ -22,56 +21,137 @@ interface DuyurularContent {
   announcements: DuyuruBasligi[];
 }
 
-const initialContent: DuyurularContent = {
-  eyebrow: duyurularJson.eyebrow ?? "GÜNCEL DUYURULAR",
-  headingPrefix: duyurularJson.headingPrefix ?? "Takımdan",
-  headingAccent: duyurularJson.headingAccent ?? "son gelişmeler.",
-  description:
-    duyurularJson.description ??
-    "Yeni dönem başvuruları, atölye takvimleri ve saha süreçlerine dair tüm güncel paylaşımlar tek bir sayfada.",
-  ctaLabel: duyurularJson.ctaLabel ?? "Duyurular Sayfasına Git",
-  ctaHref: duyurularJson.ctaHref ?? "/duyurular",
-  announcements: Array.isArray(duyurularJson.announcements)
-    ? duyurularJson.announcements.map((item, idx) => ({
-        kod: item.kod ?? String(idx + 1).padStart(2, "0"),
-        etiket: item.etiket ?? "",
-        baslik: item.baslik ?? "",
-        detay: item.detay ?? "",
-      }))
-    : [],
+const STORAGE_KEY = "yoruk_duyurular_live_cache_v1";
+
+const EMPTY_DUYURULAR_CONTENT: DuyurularContent = {
+  eyebrow: "",
+  headingPrefix: "",
+  headingAccent: "",
+  description: "",
+  ctaLabel: "",
+  ctaHref: "",
+  announcements: [],
 };
 
+function normalizeAnnouncements(rawList: unknown): DuyuruBasligi[] {
+  if (!Array.isArray(rawList)) {
+    return [];
+  }
+
+  return rawList.map((item, idx) => {
+    const obj =
+      item && typeof item === "object"
+        ? (item as Partial<DuyuruBasligi>)
+        : {};
+
+    return {
+      kod:
+        typeof obj.kod === "string" && obj.kod.trim()
+          ? obj.kod.trim()
+          : String(idx + 1).padStart(2, "0"),
+      etiket: typeof obj.etiket === "string" ? obj.etiket.trim() : "",
+      baslik: typeof obj.baslik === "string" ? obj.baslik.trim() : "",
+      detay: typeof obj.detay === "string" ? obj.detay.trim() : "",
+    };
+  });
+}
+
+function normalizeDuyurularContent(
+  source?: Partial<DuyurularContent> | null,
+  fallback?: DuyurularContent
+): DuyurularContent {
+  const base = fallback ?? EMPTY_DUYURULAR_CONTENT;
+  const incomingAnnouncements = Array.isArray(source?.announcements)
+    ? normalizeAnnouncements(source.announcements)
+    : base.announcements;
+
+  return {
+    eyebrow:
+      typeof source?.eyebrow === "string" ? source.eyebrow.trim() : base.eyebrow,
+    headingPrefix:
+      typeof source?.headingPrefix === "string"
+        ? source.headingPrefix.trim()
+        : base.headingPrefix,
+    headingAccent:
+      typeof source?.headingAccent === "string"
+        ? source.headingAccent.trim()
+        : base.headingAccent,
+    description:
+      typeof source?.description === "string"
+        ? source.description.trim()
+        : base.description,
+    ctaLabel:
+      typeof source?.ctaLabel === "string"
+        ? source.ctaLabel.trim()
+        : base.ctaLabel,
+    ctaHref:
+      typeof source?.ctaHref === "string"
+        ? source.ctaHref.trim()
+        : base.ctaHref,
+    announcements: incomingAnnouncements,
+  };
+}
+
+function readCachedDuyurular(): DuyurularContent {
+  if (typeof window === "undefined") {
+    return EMPTY_DUYURULAR_CONTENT;
+  }
+
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return EMPTY_DUYURULAR_CONTENT;
+    const parsed = JSON.parse(raw) as Partial<DuyurularContent>;
+    return normalizeDuyurularContent(parsed, EMPTY_DUYURULAR_CONTENT);
+  } catch {
+    return EMPTY_DUYURULAR_CONTENT;
+  }
+}
+
+function writeCachedDuyurular(values: DuyurularContent) {
+  if (typeof window === "undefined") return;
+
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(values));
+  } catch {
+    // Depolama erişilemezse sessizce geçilir
+  }
+}
+
 export default function Duyurular() {
-  const [content, setContent] = useState<DuyurularContent>(initialContent);
+  const [content, setContent] = useState<DuyurularContent>(() =>
+    readCachedDuyurular()
+  );
   const sectionRef = useRef<HTMLElement | null>(null);
   const [isVisible, setIsVisible] = useState(false);
 
   useEffect(() => {
     let active = true;
 
-    fetch("/api/duyurular-route", { cache: "no-store" })
-      .then((res) => (res.ok ? res.json() : null))
-      .then(
-        (result: { ok?: boolean; data?: Partial<DuyurularContent> } | null) => {
-          if (!active || !result?.ok || !result.data) return;
-          setContent((prev) => ({
-            eyebrow: result.data?.eyebrow ?? prev.eyebrow,
-            headingPrefix: result.data?.headingPrefix ?? prev.headingPrefix,
-            headingAccent: result.data?.headingAccent ?? prev.headingAccent,
-            description: result.data?.description ?? prev.description,
-            ctaLabel: result.data?.ctaLabel ?? prev.ctaLabel,
-            ctaHref: result.data?.ctaHref ?? prev.ctaHref,
-            announcements:
-              Array.isArray(result.data?.announcements) &&
-              result.data.announcements.length > 0
-                ? result.data.announcements
-                : prev.announcements,
-          }));
+    const loadDuyurularData = async () => {
+      try {
+        const res = await fetch(`/api/duyurular-route?_t=${Date.now()}`, {
+          cache: "no-store",
+        });
+        if (!res.ok) return;
+
+        const result = (await res.json()) as {
+          ok?: boolean;
+          data?: Partial<DuyurularContent>;
+        };
+
+        if (active && result.ok && result.data) {
+          setContent((prev) => {
+            const next = normalizeDuyurularContent(result.data, prev);
+            writeCachedDuyurular(next);
+            return next;
+          });
         }
-      )
-      .catch(() => {
-        // Başlangıç JSON verisi zaten yüklü
-      });
+      } catch {
+        // Ağ hatasında mevcut veriler korunur
+      }
+    };
+
+    loadDuyurularData();
 
     return () => {
       active = false;
@@ -107,6 +187,8 @@ export default function Duyurular() {
     return () => observer.disconnect();
   }, []);
 
+  const ctaHref = content.ctaHref || "/duyurular";
+
   return (
     <section
       ref={sectionRef}
@@ -141,7 +223,7 @@ export default function Duyurular() {
 
             <div className="mt-9">
               <Link
-                href={content.ctaHref}
+                href={ctaHref}
                 className="duyurular-cta-btn inline-flex items-center gap-2.5 rounded-full px-7 py-3.5 text-sm font-medium tracking-[-0.01em] text-white sm:text-[15px]"
               >
                 <span>{content.ctaLabel}</span>

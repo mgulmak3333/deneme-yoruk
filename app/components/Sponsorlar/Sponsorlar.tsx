@@ -2,8 +2,6 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import sponsorlarJson from "../../../sanity/data/sponsorlar_section/sponsorlar.json";
-import sponsorCardJson from "../../../sanity/data/sponsor-card/sponsor-card.json";
 import "./Sponsorlar.css";
 
 interface SponsorCardItem {
@@ -20,6 +18,25 @@ interface SponsorlarContent {
   description: string;
   countLabel: string;
 }
+
+interface SponsorlarCachePayload {
+  content: SponsorlarContent;
+  cards: SponsorCardItem[];
+}
+
+const STORAGE_KEY = "yoruk_sponsorlar_live_cache_v1";
+
+const EMPTY_SPONSORLAR_CONTENT: SponsorlarContent = {
+  headingPrefix: "",
+  headingAccent: "",
+  description: "",
+  countLabel: "",
+};
+
+const EMPTY_CACHE_PAYLOAD: SponsorlarCachePayload = {
+  content: EMPTY_SPONSORLAR_CONTENT,
+  cards: [],
+};
 
 function sanitizeHref(rawHref: unknown): string {
   if (typeof rawHref !== "string") return "";
@@ -51,7 +68,11 @@ function normalizeCards(raw: unknown): SponsorCardItem[] {
     typeof raw === "object" && raw !== null
       ? (raw as Record<string, unknown>)
       : {};
-  const list = Array.isArray(root.kartlar) ? root.kartlar : [];
+  const list = Array.isArray(root.kartlar)
+    ? root.kartlar
+    : Array.isArray(raw)
+      ? raw
+      : [];
 
   return list
     .filter(
@@ -66,31 +87,79 @@ function normalizeCards(raw: unknown): SponsorCardItem[] {
       gorsel:
         typeof item.gorsel === "string" && item.gorsel.trim()
           ? item.gorsel.trim()
-          : `/images/sponsor logo/sponsor${idx + 1}.png`,
+          : "",
       gorselAlt:
         typeof item.gorselAlt === "string" && item.gorselAlt.trim()
           ? item.gorselAlt.trim()
-          : `Sponsor ${idx + 1} Logosu`,
+          : "",
       href: sanitizeHref(item.href),
       aktif: typeof item.aktif === "boolean" ? item.aktif : true,
     }))
     .filter((item) => item.aktif !== false);
 }
 
-const initialCards: SponsorCardItem[] = normalizeCards(sponsorCardJson);
+function normalizeSponsorlarContent(
+  source?: Partial<SponsorlarContent> | null,
+  fallback?: SponsorlarContent
+): SponsorlarContent {
+  const base = fallback ?? EMPTY_SPONSORLAR_CONTENT;
+  return {
+    headingPrefix:
+      typeof source?.headingPrefix === "string"
+        ? source.headingPrefix.trim()
+        : base.headingPrefix,
+    headingAccent:
+      typeof source?.headingAccent === "string"
+        ? source.headingAccent.trim()
+        : base.headingAccent,
+    description:
+      typeof source?.description === "string"
+        ? source.description.trim()
+        : base.description,
+    countLabel:
+      typeof source?.countLabel === "string"
+        ? source.countLabel.trim()
+        : base.countLabel,
+  };
+}
 
-const initialContent: SponsorlarContent = {
-  headingPrefix: sponsorlarJson.headingPrefix ?? "Üretimimize güç veren",
-  headingAccent: sponsorlarJson.headingAccent ?? "destekçilerimiz.",
-  description:
-    sponsorlarJson.description ??
-    "Atölye altyapımızı, prototip üretimlerimizi ve saha çalışmalarımızı destekleyen paydaş kurum ve markalar.",
-  countLabel: sponsorlarJson.countLabel ?? "08 SPONSOR",
-};
+function readCachedSponsorlar(): SponsorlarCachePayload {
+  if (typeof window === "undefined") {
+    return EMPTY_CACHE_PAYLOAD;
+  }
+
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return EMPTY_CACHE_PAYLOAD;
+    const parsed = JSON.parse(raw) as Partial<SponsorlarCachePayload>;
+    return {
+      content: normalizeSponsorlarContent(
+        parsed?.content,
+        EMPTY_SPONSORLAR_CONTENT
+      ),
+      cards: normalizeCards(parsed?.cards),
+    };
+  } catch {
+    return EMPTY_CACHE_PAYLOAD;
+  }
+}
+
+function writeCachedSponsorlar(payload: SponsorlarCachePayload) {
+  if (typeof window === "undefined") return;
+
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+  } catch {
+    // Depolama erişilemezse sessizce geçilir
+  }
+}
 
 export default function Sponsorlar() {
-  const [content, setContent] = useState<SponsorlarContent>(initialContent);
-  const [cards, setCards] = useState<SponsorCardItem[]>(initialCards);
+  const initialCache = readCachedSponsorlar();
+  const [content, setContent] = useState<SponsorlarContent>(
+    initialCache.content
+  );
+  const [cards, setCards] = useState<SponsorCardItem[]>(initialCache.cards);
   const sectionRef = useRef<HTMLElement | null>(null);
   const [isVisible, setIsVisible] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
@@ -98,34 +167,61 @@ export default function Sponsorlar() {
   useEffect(() => {
     let active = true;
 
-    fetch("/api/sponsorlar-route", { cache: "no-store" })
-      .then((res) => (res.ok ? res.json() : null))
-      .then(
-        (
-          result: { ok?: boolean; data?: Partial<SponsorlarContent> } | null
-        ) => {
-          if (!active || !result?.ok || !result.data) return;
-          setContent((prev) => ({
-            headingPrefix: result.data?.headingPrefix ?? prev.headingPrefix,
-            headingAccent: result.data?.headingAccent ?? prev.headingAccent,
-            description: result.data?.description ?? prev.description,
-            countLabel: result.data?.countLabel ?? prev.countLabel,
-          }));
-        }
-      )
-      .catch(() => {});
+    const loadSponsorlarData = async () => {
+      try {
+        const [sponsorlarRes, cardRes] = await Promise.all([
+          fetch(`/api/sponsorlar-route?_t=${Date.now()}`, {
+            cache: "no-store",
+          }),
+          fetch(`/api/sponsor-card-route?_t=${Date.now()}`, {
+            cache: "no-store",
+          }),
+        ]);
 
-    fetch("/api/sponsor-card-route", { cache: "no-store" })
-      .then((res) => (res.ok ? res.json() : null))
-      .then(
-        (
-          result: { ok?: boolean; data?: { kartlar?: unknown[] } } | null
-        ) => {
-          if (!active || !result?.ok || !result.data) return;
-          setCards(normalizeCards(result.data));
-        }
-      )
-      .catch(() => {});
+        const sponsorlarJson = sponsorlarRes.ok
+          ? ((await sponsorlarRes.json()) as {
+              ok?: boolean;
+              data?: Partial<SponsorlarContent>;
+            })
+          : null;
+
+        const cardJson = cardRes.ok
+          ? ((await cardRes.json()) as {
+              ok?: boolean;
+              data?: { kartlar?: unknown[] };
+            })
+          : null;
+
+        if (!active) return;
+
+        setContent((prevContent) => {
+          const nextContent =
+            sponsorlarJson?.ok && sponsorlarJson.data
+              ? normalizeSponsorlarContent(sponsorlarJson.data, prevContent)
+              : prevContent;
+
+          setCards((prevCards) => {
+            const nextCards =
+              cardJson?.ok && cardJson.data
+                ? normalizeCards(cardJson.data)
+                : prevCards;
+
+            writeCachedSponsorlar({
+              content: nextContent,
+              cards: nextCards,
+            });
+
+            return nextCards;
+          });
+
+          return nextContent;
+        });
+      } catch {
+        // Ağ hatasında mevcut veriler korunur
+      }
+    };
+
+    loadSponsorlarData();
 
     return () => {
       active = false;
@@ -162,8 +258,7 @@ export default function Sponsorlar() {
   }, []);
 
   const computedCountLabel =
-    sponsorlarJson.countLabel ??
-    `${String(cards.length).padStart(2, "0")} SPONSOR`;
+    cards.length > 0 ? `${String(cards.length).padStart(2, "0")} SPONSOR` : "";
 
   return (
     <section
@@ -214,14 +309,14 @@ export default function Sponsorlar() {
                   const cardClassName =
                     "sponsorlar-logo-pill group flex h-24 w-44 shrink-0 items-center justify-center rounded-[28px] px-6 sm:h-28 sm:w-52";
 
-                  const imgElement = (
+                  const imgElement = sponsor.gorsel ? (
                     <img
                       src={sponsor.gorsel}
                       alt={loopIndex === 0 ? sponsor.gorselAlt || "" : ""}
                       draggable={false}
                       className="sponsorlar-logo-img max-h-12 w-auto max-w-full object-contain transition-transform duration-500 group-hover:scale-[1.06] sm:max-h-14"
                     />
-                  );
+                  ) : null;
 
                   if (safeHref) {
                     return (

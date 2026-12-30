@@ -3,7 +3,6 @@
 import { Suspense, useEffect, useState, type MouseEvent } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import footerJson from "../../../sanity/data/footer/footer.json";
 import "./Footer.css";
 
 interface NavItem {
@@ -31,64 +30,135 @@ interface FooterContent {
   socialLinks: LinkItem[];
 }
 
+const STORAGE_KEY = "yoruk_footer_live_cache_v1";
+
+const EMPTY_FOOTER_CONTENT: FooterContent = {
+  description: "",
+  teamBadgeLabel: "",
+  exploreHeading: "",
+  developersHeading: "",
+  socialHeading: "",
+  copyrightOwner: "",
+  copyrightSuffix: "",
+  backToTopLabel: "",
+  navigationItems: [],
+  developers: [],
+  socialLinks: [],
+};
+
 function normalizeNavItems(raw: unknown): NavItem[] {
   if (!Array.isArray(raw)) return [];
   return raw
-    .filter((item): item is Record<string, unknown> => typeof item === "object" && item !== null)
+    .filter(
+      (item): item is Record<string, unknown> =>
+        typeof item === "object" && item !== null
+    )
     .map((item) => ({
-      label: typeof item.label === "string" ? item.label : "",
-      href: typeof item.href === "string" ? item.href : "/",
-      sectionId: typeof item.sectionId === "string" ? item.sectionId : "",
+      label: typeof item.label === "string" ? item.label.trim() : "",
+      href:
+        typeof item.href === "string" && item.href.trim()
+          ? item.href.trim()
+          : "/",
+      sectionId:
+        typeof item.sectionId === "string" ? item.sectionId.trim() : "",
     }));
 }
 
 function normalizeLinkItems(raw: unknown): LinkItem[] {
   if (!Array.isArray(raw)) return [];
   return raw
-    .filter((item): item is Record<string, unknown> => typeof item === "object" && item !== null)
+    .filter(
+      (item): item is Record<string, unknown> =>
+        typeof item === "object" && item !== null
+    )
     .map((item) => ({
-      name: typeof item.name === "string" ? item.name : "",
-      href: typeof item.href === "string" ? item.href : "",
+      name: typeof item.name === "string" ? item.name.trim() : "",
+      href: typeof item.href === "string" ? item.href.trim() : "",
     }));
 }
 
-function buildContent(raw: unknown): FooterContent {
+function buildContent(
+  raw: unknown,
+  fallback: FooterContent = EMPTY_FOOTER_CONTENT
+): FooterContent {
   const obj =
     typeof raw === "object" && raw !== null
       ? (raw as Record<string, unknown>)
       : {};
 
   return {
-    description: typeof obj.description === "string" ? obj.description : "",
+    description:
+      typeof obj.description === "string"
+        ? obj.description.trim()
+        : fallback.description,
     teamBadgeLabel:
-      typeof obj.teamBadgeLabel === "string" ? obj.teamBadgeLabel : "",
+      typeof obj.teamBadgeLabel === "string"
+        ? obj.teamBadgeLabel.trim()
+        : fallback.teamBadgeLabel,
     exploreHeading:
-      typeof obj.exploreHeading === "string" ? obj.exploreHeading : "Keşfet",
+      typeof obj.exploreHeading === "string"
+        ? obj.exploreHeading.trim()
+        : fallback.exploreHeading,
     developersHeading:
       typeof obj.developersHeading === "string"
-        ? obj.developersHeading
-        : "Geliştiriciler",
+        ? obj.developersHeading.trim()
+        : fallback.developersHeading,
     socialHeading:
-      typeof obj.socialHeading === "string" ? obj.socialHeading : "Sosyal Medya",
+      typeof obj.socialHeading === "string"
+        ? obj.socialHeading.trim()
+        : fallback.socialHeading,
     copyrightOwner:
-      typeof obj.copyrightOwner === "string" ? obj.copyrightOwner : "",
+      typeof obj.copyrightOwner === "string"
+        ? obj.copyrightOwner.trim()
+        : fallback.copyrightOwner,
     copyrightSuffix:
-      typeof obj.copyrightSuffix === "string" ? obj.copyrightSuffix : "",
+      typeof obj.copyrightSuffix === "string"
+        ? obj.copyrightSuffix.trim()
+        : fallback.copyrightSuffix,
     backToTopLabel:
       typeof obj.backToTopLabel === "string"
-        ? obj.backToTopLabel
-        : "Yukarı çık",
-    navigationItems: normalizeNavItems(obj.navigationItems),
-    developers: normalizeLinkItems(obj.developers),
-    socialLinks: normalizeLinkItems(obj.socialLinks),
+        ? obj.backToTopLabel.trim()
+        : fallback.backToTopLabel,
+    navigationItems: Array.isArray(obj.navigationItems)
+      ? normalizeNavItems(obj.navigationItems)
+      : fallback.navigationItems,
+    developers: Array.isArray(obj.developers)
+      ? normalizeLinkItems(obj.developers)
+      : fallback.developers,
+    socialLinks: Array.isArray(obj.socialLinks)
+      ? normalizeLinkItems(obj.socialLinks)
+      : fallback.socialLinks,
   };
 }
 
-const initialContent: FooterContent = buildContent(footerJson);
+function readCachedFooter(): FooterContent {
+  if (typeof window === "undefined") {
+    return EMPTY_FOOTER_CONTENT;
+  }
+
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return EMPTY_FOOTER_CONTENT;
+    const parsed = JSON.parse(raw) as unknown;
+    return buildContent(parsed, EMPTY_FOOTER_CONTENT);
+  } catch {
+    return EMPTY_FOOTER_CONTENT;
+  }
+}
+
+function writeCachedFooter(values: FooterContent) {
+  if (typeof window === "undefined") return;
+
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(values));
+  } catch {
+    // Depolama erişilemezse sessizce geçilir
+  }
+}
 
 function FooterIcerik() {
   const pathname = usePathname();
-  const [content, setContent] = useState<FooterContent>(initialContent);
+  const [content, setContent] = useState<FooterContent>(() => readCachedFooter());
   const [currentYear, setCurrentYear] = useState<number | null>(null);
 
   useEffect(() => {
@@ -98,15 +168,31 @@ function FooterIcerik() {
   useEffect(() => {
     let active = true;
 
-    fetch("/api/footer-route", { cache: "no-store" })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((result: { ok?: boolean; data?: unknown } | null) => {
-        if (!active || !result?.ok || !result.data) return;
-        setContent(buildContent(result.data));
-      })
-      .catch(() => {
-        // Başlangıç JSON verisi zaten yüklü
-      });
+    const loadFooterData = async () => {
+      try {
+        const res = await fetch(`/api/footer-route?_t=${Date.now()}`, {
+          cache: "no-store",
+        });
+        if (!res.ok) return;
+
+        const result = (await res.json()) as {
+          ok?: boolean;
+          data?: unknown;
+        };
+
+        if (active && result.ok && result.data) {
+          setContent((prev) => {
+            const next = buildContent(result.data, prev);
+            writeCachedFooter(next);
+            return next;
+          });
+        }
+      } catch {
+        // Ağ hatasında mevcut veriler korunur
+      }
+    };
+
+    loadFooterData();
 
     return () => {
       active = false;

@@ -7,7 +7,6 @@ import {
   type CSSProperties,
   type PointerEvent,
 } from "react";
-import hakkimizdaJson from "../../../sanity/data/hakkimizda_section/hakkimizda.json";
 import "./Hakkimizda.css";
 
 interface AboutSlide {
@@ -30,20 +29,15 @@ interface HakkimizdaContent {
   overlayCaption: string;
 }
 
-const initialContent: HakkimizdaContent = {
-  headingPrefix: hakkimizdaJson.headingPrefix ?? "Fikirden sahaya",
-  headingAccent: hakkimizdaJson.headingAccent ?? "tek ruhla çalışan ekip.",
-  sectionDescription:
-    hakkimizdaJson.sectionDescription ??
-    "YÖRÜ-K Teknoloji Takımı; disiplinlerarası mühendislik yaklaşımı, saha deneyimi ve ortak üretim kültürüyle geleceğin sistemlerini geliştirir.",
-  paragraphLeft:
-    hakkimizdaJson.paragraphLeft ??
-    "YÖRÜ-K Teknoloji Takımı, teorik bilgiyi atölye ve saha çalışmalarıyla birleştiren öğrenci üyelerinden oluşur. Her yeni dönemde ortak hedefler etrafında toplanır, planlı çalışma ve deneme-yanılma süreçleriyle fikirleri çalışan prototiplere dönüştürürüz.",
-  paragraphRight:
-    hakkimizdaJson.paragraphRight ??
-    "Mekanik, elektronik, yazılım ve tasarım birimlerimiz birbirini tamamlayan bir uyum içinde ilerler. Bilgi paylaşımı, takım içi dayanışma ve sürekli öğrenme alışkanlığı sayesinde edindiğimiz deneyimleri yeni katılan üyelerle aktararak kalıcı bir üretim kültürü sürdürürüz.",
-  overlayCaption:
-    hakkimizdaJson.overlayCaption ?? "YÖRÜ-K Teknoloji Takımı Üyeleri",
+const STORAGE_KEY = "yoruk_hakkimizda_live_cache_v1";
+
+const EMPTY_HAKKIMIZDA_CONTENT: HakkimizdaContent = {
+  headingPrefix: "",
+  headingAccent: "",
+  sectionDescription: "",
+  paragraphLeft: "",
+  paragraphRight: "",
+  overlayCaption: "",
 };
 
 const aboutSlides: AboutSlide[] = [
@@ -79,8 +73,68 @@ const aboutSlides: AboutSlide[] = [
   },
 ];
 
+function normalizeHakkimizdaContent(
+  source?: Partial<HakkimizdaContent> | null,
+  fallback?: HakkimizdaContent
+): HakkimizdaContent {
+  const base = fallback ?? EMPTY_HAKKIMIZDA_CONTENT;
+  return {
+    headingPrefix:
+      typeof source?.headingPrefix === "string"
+        ? source.headingPrefix.trim()
+        : base.headingPrefix,
+    headingAccent:
+      typeof source?.headingAccent === "string"
+        ? source.headingAccent.trim()
+        : base.headingAccent,
+    sectionDescription:
+      typeof source?.sectionDescription === "string"
+        ? source.sectionDescription.trim()
+        : base.sectionDescription,
+    paragraphLeft:
+      typeof source?.paragraphLeft === "string"
+        ? source.paragraphLeft.trim()
+        : base.paragraphLeft,
+    paragraphRight:
+      typeof source?.paragraphRight === "string"
+        ? source.paragraphRight.trim()
+        : base.paragraphRight,
+    overlayCaption:
+      typeof source?.overlayCaption === "string"
+        ? source.overlayCaption.trim()
+        : base.overlayCaption,
+  };
+}
+
+function readCachedHakkimizda(): HakkimizdaContent {
+  if (typeof window === "undefined") {
+    return EMPTY_HAKKIMIZDA_CONTENT;
+  }
+
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return EMPTY_HAKKIMIZDA_CONTENT;
+    const parsed = JSON.parse(raw) as Partial<HakkimizdaContent>;
+    return normalizeHakkimizdaContent(parsed, EMPTY_HAKKIMIZDA_CONTENT);
+  } catch {
+    return EMPTY_HAKKIMIZDA_CONTENT;
+  }
+}
+
+function writeCachedHakkimizda(values: HakkimizdaContent) {
+  if (typeof window === "undefined") return;
+
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(values));
+  } catch {
+    // Depolama erişilemezse sessizce geçilir
+  }
+}
+
 export default function Hakkimizda() {
-  const [content, setContent] = useState<HakkimizdaContent>(initialContent);
+  const [content, setContent] = useState<HakkimizdaContent>(() =>
+    readCachedHakkimizda()
+  );
   const sectionRef = useRef<HTMLElement | null>(null);
   const sliderFrameRef = useRef<HTMLDivElement | null>(null);
   const dragStartXRef = useRef<number | null>(null);
@@ -96,20 +150,31 @@ export default function Hakkimizda() {
   useEffect(() => {
     let active = true;
 
-    fetch("/api/hakkimizda-route", { cache: "no-store" })
-      .then((res) => (res.ok ? res.json() : null))
-      .then(
-        (result: { ok?: boolean; data?: Partial<HakkimizdaContent> } | null) => {
-          if (!active || !result?.ok || !result.data) return;
-          setContent((prev) => ({
-            ...prev,
-            ...result.data,
-          }));
+    const loadHakkimizdaData = async () => {
+      try {
+        const res = await fetch(`/api/hakkimizda-route?_t=${Date.now()}`, {
+          cache: "no-store",
+        });
+        if (!res.ok) return;
+
+        const result = (await res.json()) as {
+          ok?: boolean;
+          data?: Partial<HakkimizdaContent>;
+        };
+
+        if (active && result.ok && result.data) {
+          setContent((prev) => {
+            const next = normalizeHakkimizdaContent(result.data, prev);
+            writeCachedHakkimizda(next);
+            return next;
+          });
         }
-      )
-      .catch(() => {
-        // Başlangıç JSON verisi zaten yüklü
-      });
+      } catch {
+        // Ağ hatasında mevcut veriler korunur
+      }
+    };
+
+    loadHakkimizdaData();
 
     return () => {
       active = false;
