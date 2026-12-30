@@ -2,8 +2,6 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import takimlarJson from "../../../sanity/data/takimlar_section/takimlar.json";
-import takimlarLogoJson from "../../../sanity/data/takimlar_logo/takimlar_logo.json";
 import "./Takimlar.css";
 
 interface SubTeam {
@@ -36,63 +34,53 @@ interface TakimLogoEntry {
   aktif?: boolean;
 }
 
-const DEFAULT_SUB_TEAMS: SubTeam[] = [
+const STORAGE_KEY = "yoruk_takimlar_live_cache_v1";
+
+const TEAM_SLOTS: Array<{
+  code: string;
+  href: string;
+  spanClass: string;
+  fallbackLogo: string;
+}> = [
   {
     code: "01",
-    title: "İDA",
-    domain: "Deniz",
-    subtitle: "İnsansız Deniz Aracı",
-    desc: "Otonom rota takibi, engel kaçınma ve su üstü görev sistemleri için deniz mühendisliği mimarisi.",
-    logo: "/images/takimlar_logo/ida.png",
-    logoAlt: "İDA Alt Takımı Logosu",
     href: "/takimlar/ida",
     spanClass: "lg:col-span-3",
+    fallbackLogo: "/images/takimlar_logo/ida.png",
   },
   {
     code: "02",
-    title: "İKA",
-    domain: "Kara",
-    subtitle: "İnsansız Kara Aracı",
-    desc: "Zorlu arazi koşullarında yüksek dayanım, sensör füzyonu ve otonom sürüş sistemleri.",
-    logo: "/images/takimlar_logo/ika.png",
-    logoAlt: "İKA Alt Takımı Logosu",
     href: "/takimlar/ika",
     spanClass: "lg:col-span-3",
+    fallbackLogo: "/images/takimlar_logo/ika.png",
   },
   {
     code: "03",
-    title: "İHA",
-    domain: "Hava",
-    subtitle: "İnsansız Hava Aracı",
-    desc: "Uçuş kontrolü, telemetri ve görüntü işleme ile hassas otonom görev icrası.",
-    logo: "/images/takimlar_logo/iha.png",
-    logoAlt: "İHA Alt Takımı Logosu",
     href: "/takimlar/iha",
     spanClass: "lg:col-span-2",
+    fallbackLogo: "/images/takimlar_logo/iha.png",
   },
   {
     code: "04",
-    title: "Roket",
-    domain: "Roket",
-    subtitle: "Yüksek İrtifa Sistemleri",
-    desc: "Aviyonik mimari, kurtarma sistemleri ve itki mühendisliğine odaklı yüksek irtifa çözümleri.",
-    logo: "/images/takimlar_logo/roket.png",
-    logoAlt: "Roket Alt Takımı Logosu",
     href: "/takimlar/roket",
     spanClass: "lg:col-span-2",
+    fallbackLogo: "/images/takimlar_logo/roket.png",
   },
   {
     code: "05",
-    title: "Robot",
-    domain: "Robot",
-    subtitle: "Otonom Robotik Sistemler",
-    desc: "Kinematik tasarım, gömülü kontrol ve akıllı görev algoritmalarıyla otonom robotik.",
-    logo: "/images/takimlar_logo/robot.png",
-    logoAlt: "Robot Alt Takımı Logosu",
     href: "/takimlar/robot",
     spanClass: "sm:col-span-2 lg:col-span-2",
+    fallbackLogo: "/images/takimlar_logo/robot.png",
   },
 ];
+
+const EMPTY_TAKIMLAR_CONTENT: TakimlarContent = {
+  headingPrefix: "",
+  headingAccent: "",
+  sectionDescription: "",
+  ctaLabel: "",
+  teams: [],
+};
 
 function applyTeamLogos(teams: SubTeam[], rawLogoData: unknown): SubTeam[] {
   const root =
@@ -105,7 +93,7 @@ function applyTeamLogos(teams: SubTeam[], rawLogoData: unknown): SubTeam[] {
       ? (rawLogoData as TakimLogoEntry[])
       : [];
 
-  if (rawList.length === 0) {
+  if (rawList.length === 0 || teams.length === 0) {
     return teams;
   }
 
@@ -116,9 +104,11 @@ function applyTeamLogos(teams: SubTeam[], rawLogoData: unknown): SubTeam[] {
           entry &&
           entry.aktif !== false &&
           ((entry.takimAdi &&
+            team.title &&
             entry.takimAdi.trim().toLowerCase() ===
               team.title.trim().toLowerCase()) ||
             (entry.takimKodu &&
+              team.code &&
               entry.takimKodu.trim() === team.code.trim()))
       ) ?? rawList[idx];
 
@@ -139,7 +129,8 @@ function applyTeamLogos(teams: SubTeam[], rawLogoData: unknown): SubTeam[] {
     const nextLogoAlt =
       typeof matched.logoAlt === "string" && matched.logoAlt.trim()
         ? matched.logoAlt.trim()
-        : `${team.title} Alt Takımı Logosu`;
+        : team.logoAlt ||
+          (team.title ? `${team.title} Alt Takımı Logosu` : "");
 
     return {
       ...team,
@@ -156,85 +147,167 @@ function mergeTeams(rawTeams: unknown, baseTeams: SubTeam[]): SubTeam[] {
   }
 
   return rawTeams.map((item, idx) => {
-    const fallback =
-      baseTeams[idx] ?? DEFAULT_SUB_TEAMS[idx] ?? DEFAULT_SUB_TEAMS[0];
+    const slot = TEAM_SLOTS[idx] ?? {
+      code: String(idx + 1).padStart(2, "0"),
+      href: "/",
+      spanClass: "lg:col-span-2",
+      fallbackLogo: "",
+    };
+    const fallback = baseTeams[idx];
     const obj =
       item && typeof item === "object" ? (item as Partial<SubTeam>) : {};
 
+    const title =
+      typeof obj.title === "string" && obj.title.trim()
+        ? obj.title.trim()
+        : (fallback?.title ?? "");
+
+    const logo =
+      typeof obj.logo === "string" && obj.logo.trim()
+        ? obj.logo.trim()
+        : fallback?.logo || slot.fallbackLogo;
+
     return {
-      code: typeof obj.code === "string" ? obj.code : fallback.code,
-      title: typeof obj.title === "string" ? obj.title : fallback.title,
-      domain: typeof obj.domain === "string" ? obj.domain : fallback.domain,
+      code:
+        typeof obj.code === "string" && obj.code.trim()
+          ? obj.code.trim()
+          : fallback?.code || slot.code,
+      title,
+      domain:
+        typeof obj.domain === "string" && obj.domain.trim()
+          ? obj.domain.trim()
+          : (fallback?.domain ?? ""),
       subtitle:
-        typeof obj.subtitle === "string" ? obj.subtitle : fallback.subtitle,
-      desc: typeof obj.desc === "string" ? obj.desc : fallback.desc,
-      logo:
-        typeof obj.logo === "string" && obj.logo.trim()
-          ? obj.logo.trim()
-          : fallback.logo,
-      logoAlt: fallback.logoAlt,
-      href: typeof obj.href === "string" ? obj.href : fallback.href,
-      spanClass: fallback.spanClass,
+        typeof obj.subtitle === "string" && obj.subtitle.trim()
+          ? obj.subtitle.trim()
+          : (fallback?.subtitle ?? ""),
+      desc:
+        typeof obj.desc === "string" && obj.desc.trim()
+          ? obj.desc.trim()
+          : (fallback?.desc ?? ""),
+      logo,
+      logoAlt:
+        typeof obj.logoAlt === "string" && obj.logoAlt.trim()
+          ? obj.logoAlt.trim()
+          : fallback?.logoAlt || (title ? `${title} Alt Takımı Logosu` : ""),
+      href:
+        typeof obj.href === "string" && obj.href.trim()
+          ? obj.href.trim()
+          : fallback?.href || slot.href,
+      spanClass: fallback?.spanClass || slot.spanClass,
     };
   });
 }
 
-const initialContent: TakimlarContent = {
-  headingPrefix: takimlarJson.headingPrefix ?? "Sahada görev alan",
-  headingAccent: takimlarJson.headingAccent ?? "mühendislik birimleri.",
-  sectionDescription:
-    takimlarJson.sectionDescription ??
-    "Denizden gökyüzüne, otonom araçlardan roket ve robotik sistemlere uzanan beş uzman alt takım.",
-  ctaLabel: takimlarJson.ctaLabel ?? "İncele",
-  teams: applyTeamLogos(
-    mergeTeams(takimlarJson.teams, DEFAULT_SUB_TEAMS),
-    takimlarLogoJson
-  ),
-};
+function normalizeTakimlarContent(
+  source?: Partial<TakimlarContent> | null,
+  fallback?: TakimlarContent
+): TakimlarContent {
+  const base = fallback ?? EMPTY_TAKIMLAR_CONTENT;
+  return {
+    headingPrefix:
+      typeof source?.headingPrefix === "string"
+        ? source.headingPrefix.trim()
+        : base.headingPrefix,
+    headingAccent:
+      typeof source?.headingAccent === "string"
+        ? source.headingAccent.trim()
+        : base.headingAccent,
+    sectionDescription:
+      typeof source?.sectionDescription === "string"
+        ? source.sectionDescription.trim()
+        : base.sectionDescription,
+    ctaLabel:
+      typeof source?.ctaLabel === "string"
+        ? source.ctaLabel.trim()
+        : base.ctaLabel,
+    teams: mergeTeams(source?.teams, base.teams),
+  };
+}
+
+function readCachedTakimlar(): TakimlarContent {
+  if (typeof window === "undefined") {
+    return EMPTY_TAKIMLAR_CONTENT;
+  }
+
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return EMPTY_TAKIMLAR_CONTENT;
+    const parsed = JSON.parse(raw) as Partial<TakimlarContent>;
+    return normalizeTakimlarContent(parsed, EMPTY_TAKIMLAR_CONTENT);
+  } catch {
+    return EMPTY_TAKIMLAR_CONTENT;
+  }
+}
+
+function writeCachedTakimlar(values: TakimlarContent) {
+  if (typeof window === "undefined") return;
+
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(values));
+  } catch {
+    // Depolama erişilemezse sessizce geçilir
+  }
+}
 
 export default function Takimlar() {
-  const [content, setContent] = useState<TakimlarContent>(initialContent);
+  const [content, setContent] = useState<TakimlarContent>(() =>
+    readCachedTakimlar()
+  );
   const sectionRef = useRef<HTMLElement | null>(null);
   const [isVisible, setIsVisible] = useState(false);
 
   useEffect(() => {
     let active = true;
 
-    fetch("/api/takimlar-route", { cache: "no-store" })
-      .then((res) => (res.ok ? res.json() : null))
-      .then(
-        (result: { ok?: boolean; data?: Partial<TakimlarContent> } | null) => {
-          if (!active || !result?.ok || !result.data) return;
-          setContent((prev) => ({
-            headingPrefix: result.data?.headingPrefix ?? prev.headingPrefix,
-            headingAccent: result.data?.headingAccent ?? prev.headingAccent,
-            sectionDescription:
-              result.data?.sectionDescription ?? prev.sectionDescription,
-            ctaLabel: result.data?.ctaLabel ?? prev.ctaLabel,
-            teams: mergeTeams(result.data?.teams, prev.teams),
-          }));
-        }
-      )
-      .catch(() => {
-        // Başlangıç JSON verisi zaten yüklü
-      });
+    const loadTakimlarData = async () => {
+      try {
+        const [takimlarRes, logoRes] = await Promise.all([
+          fetch(`/api/takimlar-route?_t=${Date.now()}`, { cache: "no-store" }),
+          fetch(`/api/takim-logolar-route?_t=${Date.now()}`, {
+            cache: "no-store",
+          }),
+        ]);
 
-    fetch("/api/takim-logolar-route", { cache: "no-store" })
-      .then((res) => (res.ok ? res.json() : null))
-      .then(
-        (
-          result: { ok?: boolean; data?: { logolar?: unknown[] } } | null
-        ) => {
-          if (!active || !result?.ok || !result.data) return;
-          setContent((prev) => ({
-            ...prev,
-            teams: applyTeamLogos(prev.teams, result.data),
-          }));
-        }
-      )
-      .catch(() => {
-        // Başlangıç logo JSON verisi zaten yüklü
-      });
+        const takimlarJson = takimlarRes.ok
+          ? ((await takimlarRes.json()) as {
+              ok?: boolean;
+              data?: Partial<TakimlarContent>;
+            })
+          : null;
+
+        const logoJson = logoRes.ok
+          ? ((await logoRes.json()) as {
+              ok?: boolean;
+              data?: { logolar?: unknown[] };
+            })
+          : null;
+
+        if (!active) return;
+
+        setContent((prev) => {
+          let next = prev;
+
+          if (takimlarJson?.ok && takimlarJson.data) {
+            next = normalizeTakimlarContent(takimlarJson.data, next);
+          }
+
+          if (logoJson?.ok && logoJson.data) {
+            next = {
+              ...next,
+              teams: applyTeamLogos(next.teams, logoJson.data),
+            };
+          }
+
+          writeCachedTakimlar(next);
+          return next;
+        });
+      } catch {
+        // Ağ hatasında mevcut veriler korunur
+      }
+    };
+
+    loadTakimlarData();
 
     return () => {
       active = false;
@@ -317,7 +390,9 @@ export default function Takimlar() {
                 <div className="relative z-10">
                   {/* Kart İçi 1: Kalıpsız Domain Yazısı + Sağda İnce Yönlendirme */}
                   <div
-                    style={{ "--inner-delay": `${cardBaseDelay + 90}ms` } as CSSProperties}
+                    style={
+                      { "--inner-delay": `${cardBaseDelay + 90}ms` } as CSSProperties
+                    }
                     className="card-inner-reveal flex items-center justify-between gap-4"
                   >
                     <span className="apple-domain takimlar-mono inline-flex items-center gap-2 text-[11px] font-medium tracking-[0.14em] uppercase">
@@ -341,15 +416,22 @@ export default function Takimlar() {
 
                   {/* Kart İçi 2: Sağdaki Yazıyla Aynı Yükseklikte Kutusuz Logo + Başlık */}
                   <div
-                    style={{ "--inner-delay": `${cardBaseDelay + 170}ms` } as CSSProperties}
+                    style={
+                      { "--inner-delay": `${cardBaseDelay + 170}ms` } as CSSProperties
+                    }
                     className="card-inner-reveal mt-8 flex items-center gap-4"
                   >
-                    <img
-                      src={team.logo}
-                      alt={team.logoAlt || `${team.title} Alt Takımı Logosu`}
-                      draggable={false}
-                      className="apple-team-logo h-11 w-auto shrink-0 object-contain transition-transform duration-500 group-hover:scale-[1.04] sm:h-12"
-                    />
+                    {team.logo ? (
+                      <img
+                        src={team.logo}
+                        alt={
+                          team.logoAlt ||
+                          (team.title ? `${team.title} Alt Takımı Logosu` : "")
+                        }
+                        draggable={false}
+                        className="apple-team-logo h-11 w-auto shrink-0 object-contain transition-transform duration-500 group-hover:scale-[1.04] sm:h-12"
+                      />
+                    ) : null}
 
                     <div className="flex flex-col justify-center">
                       <h3 className="takimlar-title text-2xl leading-none font-medium tracking-[-0.025em] text-[#18181B] transition-colors duration-300 group-hover:text-[#650826] sm:text-[28px]">
@@ -363,7 +445,9 @@ export default function Takimlar() {
 
                   {/* Kart İçi 3: Kısa ve Net Açıklama */}
                   <p
-                    style={{ "--inner-delay": `${cardBaseDelay + 240}ms` } as CSSProperties}
+                    style={
+                      { "--inner-delay": `${cardBaseDelay + 240}ms` } as CSSProperties
+                    }
                     className="card-inner-reveal mt-5 max-w-md text-sm leading-relaxed text-[#18181B]/72"
                   >
                     {team.desc}
@@ -372,7 +456,9 @@ export default function Takimlar() {
 
                 {/* Kart İçi 4: Alt Minimal İndeks Satırı */}
                 <div
-                  style={{ "--inner-delay": `${cardBaseDelay + 300}ms` } as CSSProperties}
+                  style={
+                    { "--inner-delay": `${cardBaseDelay + 300}ms` } as CSSProperties
+                  }
                   className="card-inner-reveal relative z-10 mt-8 flex items-center justify-between pt-2"
                 >
                   <span className="takimlar-mono text-[11px] tracking-[0.16em] text-[#18181B]/40">

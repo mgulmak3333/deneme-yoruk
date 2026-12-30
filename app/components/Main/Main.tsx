@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useEffect, useState, type MouseEvent } from "react";
-import mainJson from "../../../sanity/data/main/main.json";
 import "./Main.css";
 
 interface MainContent {
@@ -18,67 +17,106 @@ interface MainContent {
   bottomRightText: string;
 }
 
-const initialContent: MainContent = {
-  eyebrow: mainJson.eyebrow ?? "YÖRÜK TEKNOLOJİ TAKIMI",
-  titleLine1: mainJson.titleLine1 ?? "Fikirden gerçeğe,",
-  titleAccent: mainJson.titleAccent ?? "gelecekten öteye.",
-  description:
-    mainJson.description ??
-    "Farklı disiplinlerde mühendislik üretiyor, yenilikçi teknolojileri gerçeğe dönüştürüyoruz.",
-  primaryCtaLabel: mainJson.primaryCtaLabel ?? "Bizi Tanıyın",
-  primaryCtaHref: mainJson.primaryCtaHref ?? "#hakkimizda",
-  secondaryCtaLabel: mainJson.secondaryCtaLabel ?? "Projelerimizi Keşfet",
-  secondaryCtaHref: mainJson.secondaryCtaHref ?? "/projeler/ida",
-  bottomLeftText:
-    mainJson.bottomLeftText ?? "Deniz · Kara · Hava · Roket · Robot",
-  bottomRightText: mainJson.bottomRightText ?? "Otonom & Mühendislik",
+const STORAGE_KEY = "yoruk_main_live_cache_v1";
+
+const EMPTY_MAIN_CONTENT: MainContent = {
+  eyebrow: "",
+  titleLine1: "",
+  titleAccent: "",
+  description: "",
+  primaryCtaLabel: "",
+  primaryCtaHref: "",
+  secondaryCtaLabel: "",
+  secondaryCtaHref: "",
+  bottomLeftText: "",
+  bottomRightText: "",
+};
+
+const normalizeMainContent = (
+  source?: Partial<MainContent> | null
+): MainContent => ({
+  eyebrow: source?.eyebrow?.trim() ?? "",
+  titleLine1: source?.titleLine1?.trim() ?? "",
+  titleAccent: source?.titleAccent?.trim() ?? "",
+  description: source?.description?.trim() ?? "",
+  primaryCtaLabel: source?.primaryCtaLabel?.trim() ?? "",
+  primaryCtaHref: source?.primaryCtaHref?.trim() ?? "",
+  secondaryCtaLabel: source?.secondaryCtaLabel?.trim() ?? "",
+  secondaryCtaHref: source?.secondaryCtaHref?.trim() ?? "",
+  bottomLeftText: source?.bottomLeftText?.trim() ?? "",
+  bottomRightText: source?.bottomRightText?.trim() ?? "",
+});
+
+const readCachedMain = (): MainContent => {
+  if (typeof window === "undefined") {
+    return EMPTY_MAIN_CONTENT;
+  }
+
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return EMPTY_MAIN_CONTENT;
+    const parsed = JSON.parse(raw) as Partial<MainContent>;
+    return normalizeMainContent(parsed);
+  } catch {
+    return EMPTY_MAIN_CONTENT;
+  }
+};
+
+const writeCachedMain = (values: MainContent) => {
+  if (typeof window === "undefined") return;
+
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(values));
+  } catch {
+    // Depolama erişilemezse sessizce geçilir
+  }
 };
 
 export default function Main() {
-  const [content, setContent] = useState<MainContent>(initialContent);
+  const [content, setContent] = useState<MainContent>(() => readCachedMain());
 
   useEffect(() => {
     let active = true;
 
-    fetch("/api/main-route", { cache: "no-store" })
-      .then((res) => (res.ok ? res.json() : null))
-      .then(
-        (result: { ok?: boolean; data?: Partial<MainContent> } | null) => {
-          if (!active || !result?.ok || !result.data) return;
-          setContent((prev) => ({
-            eyebrow: result.data?.eyebrow ?? prev.eyebrow,
-            titleLine1: result.data?.titleLine1 ?? prev.titleLine1,
-            titleAccent: result.data?.titleAccent ?? prev.titleAccent,
-            description: result.data?.description ?? prev.description,
-            primaryCtaLabel: result.data?.primaryCtaLabel ?? prev.primaryCtaLabel,
-            primaryCtaHref: result.data?.primaryCtaHref ?? prev.primaryCtaHref,
-            secondaryCtaLabel:
-              result.data?.secondaryCtaLabel ?? prev.secondaryCtaLabel,
-            secondaryCtaHref:
-              result.data?.secondaryCtaHref ?? prev.secondaryCtaHref,
-            bottomLeftText: result.data?.bottomLeftText ?? prev.bottomLeftText,
-            bottomRightText:
-              result.data?.bottomRightText ?? prev.bottomRightText,
-          }));
+    const loadMainData = async () => {
+      try {
+        const res = await fetch(`/api/main-route?_t=${Date.now()}`, {
+          cache: "no-store",
+        });
+        if (!res.ok) return;
+
+        const result = (await res.json()) as {
+          ok?: boolean;
+          data?: Partial<MainContent>;
+        };
+
+        if (active && result.ok && result.data) {
+          const nextValues = normalizeMainContent(result.data);
+          setContent(nextValues);
+          writeCachedMain(nextValues);
         }
-      )
-      .catch(() => {
-        // Başlangıç JSON verisi zaten yüklü
-      });
+      } catch {
+        // Ağ hatasında mevcut veriler korunur
+      }
+    };
+
+    loadMainData();
 
     return () => {
       active = false;
     };
   }, []);
 
-  const handlePrimaryCtaClick = (e: MouseEvent<HTMLAnchorElement>) => {
-    const href = content.primaryCtaHref;
-    if (!href) return;
+  const primaryHref = content.primaryCtaHref || "#hakkimizda";
+  const secondaryHref = content.secondaryCtaHref || "/projeler/ida";
 
-    const hashIndex = href.indexOf("#");
+  const handlePrimaryCtaClick = (e: MouseEvent<HTMLAnchorElement>) => {
+    if (!primaryHref) return;
+
+    const hashIndex = primaryHref.indexOf("#");
     if (hashIndex === -1) return;
 
-    const targetId = href.slice(hashIndex + 1);
+    const targetId = primaryHref.slice(hashIndex + 1);
     if (!targetId) return;
 
     const targetEl = document.getElementById(targetId);
@@ -126,7 +164,7 @@ export default function Main() {
 
           <div className="hero-reveal-up hero-delay-4 mt-7 flex flex-wrap items-center justify-center gap-3.5 sm:mt-8 lg:justify-start">
             <Link
-              href={content.primaryCtaHref}
+              href={primaryHref}
               onClick={handlePrimaryCtaClick}
               className="hero-glass-primary inline-flex items-center gap-2.5 rounded-full px-6 py-3 text-[13.5px] font-medium text-white sm:px-6 sm:text-sm"
             >
@@ -143,7 +181,7 @@ export default function Main() {
             </Link>
 
             <Link
-              href={content.secondaryCtaHref}
+              href={secondaryHref}
               className="hero-glass-secondary inline-flex items-center gap-2.5 rounded-full px-6 py-3 text-[13.5px] font-medium text-[#18181B] sm:px-6 sm:text-sm"
             >
               <span>{content.secondaryCtaLabel}</span>
