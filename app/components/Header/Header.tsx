@@ -3,21 +3,7 @@
 import { useEffect, useState, type MouseEvent } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import headerData from "../../../sanity/data/header/header.json";
 import "./Header.css";
-
-type HeaderJsonShape = {
-  subTeamsLabel?: string;
-  subTeamsHref?: string;
-  aboutLabel?: string;
-  aboutHref?: string;
-  announcementsLabel?: string;
-  announcementsHref?: string;
-  sponsorsLabel?: string;
-  sponsorsHref?: string;
-  contactLabel?: string;
-  contactHref?: string;
-};
 
 export interface HeaderTextsProp {
   subTeamsLabel?: string | null;
@@ -36,7 +22,31 @@ interface HeaderProps {
   customTexts?: HeaderTextsProp;
 }
 
-const typedHeaderData = headerData as HeaderJsonShape;
+type HeaderValues = {
+  subTeamsLabel: string;
+  subTeamsHref: string;
+  aboutLabel: string;
+  aboutHref: string;
+  announcementsLabel: string;
+  announcementsHref: string;
+  sponsorsLabel: string;
+  sponsorsHref: string;
+  contactLabel: string;
+  contactHref: string;
+};
+
+const DEFAULT_HEADER_VALUES: HeaderValues = {
+  subTeamsLabel: "Duyurular",
+  subTeamsHref: "/#duyurular",
+  aboutLabel: "Takımlar",
+  aboutHref: "/#takimlar",
+  announcementsLabel: "Hakkımızda",
+  announcementsHref: "/#hakkimizda",
+  sponsorsLabel: "Sponsorlar",
+  sponsorsHref: "/#sponsorlar",
+  contactLabel: "Sosyal Medya",
+  contactHref: "/#sosyal_medya",
+};
 
 const extractSectionId = (href: string): string | null => {
   if (href.startsWith("/#")) {
@@ -52,58 +62,93 @@ export default function Header({ customTexts }: HeaderProps) {
   const pathname = usePathname();
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [liveHeader, setLiveHeader] =
+    useState<HeaderValues>(DEFAULT_HEADER_VALUES);
+
+  useEffect(() => {
+    let active = true;
+
+    const loadHeaderData = async () => {
+      try {
+        const res = await fetch("/api/header-route", { cache: "no-store" });
+        if (!res.ok) return;
+        const json = (await res.json()) as {
+          ok?: boolean;
+          data?: Partial<HeaderValues>;
+        };
+        if (active && json.ok && json.data) {
+          setLiveHeader({
+            subTeamsLabel:
+              json.data.subTeamsLabel?.trim() ||
+              DEFAULT_HEADER_VALUES.subTeamsLabel,
+            subTeamsHref:
+              json.data.subTeamsHref?.trim() ||
+              DEFAULT_HEADER_VALUES.subTeamsHref,
+            aboutLabel:
+              json.data.aboutLabel?.trim() || DEFAULT_HEADER_VALUES.aboutLabel,
+            aboutHref:
+              json.data.aboutHref?.trim() || DEFAULT_HEADER_VALUES.aboutHref,
+            announcementsLabel:
+              json.data.announcementsLabel?.trim() ||
+              DEFAULT_HEADER_VALUES.announcementsLabel,
+            announcementsHref:
+              json.data.announcementsHref?.trim() ||
+              DEFAULT_HEADER_VALUES.announcementsHref,
+            sponsorsLabel:
+              json.data.sponsorsLabel?.trim() ||
+              DEFAULT_HEADER_VALUES.sponsorsLabel,
+            sponsorsHref:
+              json.data.sponsorsHref?.trim() ||
+              DEFAULT_HEADER_VALUES.sponsorsHref,
+            contactLabel:
+              json.data.contactLabel?.trim() ||
+              DEFAULT_HEADER_VALUES.contactLabel,
+            contactHref:
+              json.data.contactHref?.trim() ||
+              DEFAULT_HEADER_VALUES.contactHref,
+          });
+        }
+      } catch {
+        // Ağ hatasında varsayılan veya mevcut değerler korunur
+      }
+    };
+
+    loadHeaderData();
+
+    return () => {
+      active = false;
+    };
+  }, [pathname]);
+
+  const resolved: HeaderValues = {
+    subTeamsLabel:
+      customTexts?.subTeamsLabel?.trim() || liveHeader.subTeamsLabel,
+    subTeamsHref:
+      customTexts?.subTeamsHref?.trim() || liveHeader.subTeamsHref,
+    aboutLabel: customTexts?.aboutLabel?.trim() || liveHeader.aboutLabel,
+    aboutHref: customTexts?.aboutHref?.trim() || liveHeader.aboutHref,
+    announcementsLabel:
+      customTexts?.announcementsLabel?.trim() || liveHeader.announcementsLabel,
+    announcementsHref:
+      customTexts?.announcementsHref?.trim() || liveHeader.announcementsHref,
+    sponsorsLabel:
+      customTexts?.sponsorsLabel?.trim() || liveHeader.sponsorsLabel,
+    sponsorsHref:
+      customTexts?.sponsorsHref?.trim() || liveHeader.sponsorsHref,
+    contactLabel:
+      customTexts?.contactLabel?.trim() || liveHeader.contactLabel,
+    contactHref: customTexts?.contactHref?.trim() || liveHeader.contactHref,
+  };
 
   const navItems = [
-    {
-      label:
-        customTexts?.subTeamsLabel?.trim() ||
-        typedHeaderData.subTeamsLabel?.trim() ||
-        "Duyurular",
-      href:
-        customTexts?.subTeamsHref?.trim() ||
-        typedHeaderData.subTeamsHref?.trim() ||
-        "/#duyurular",
-    },
-    {
-      label:
-        customTexts?.aboutLabel?.trim() ||
-        typedHeaderData.aboutLabel?.trim() ||
-        "Takımlar",
-      href:
-        customTexts?.aboutHref?.trim() ||
-        typedHeaderData.aboutHref?.trim() ||
-        "/#takimlar",
-    },
-    {
-      label:
-        customTexts?.announcementsLabel?.trim() ||
-        typedHeaderData.announcementsLabel?.trim() ||
-        "Hakkımızda",
-      href:
-        customTexts?.announcementsHref?.trim() ||
-        typedHeaderData.announcementsHref?.trim() ||
-        "/#hakkimizda",
-    },
-    {
-      label:
-        customTexts?.sponsorsLabel?.trim() ||
-        typedHeaderData.sponsorsLabel?.trim() ||
-        "Sponsorlar",
-      href:
-        customTexts?.sponsorsHref?.trim() ||
-        typedHeaderData.sponsorsHref?.trim() ||
-        "/#sponsorlar",
-    },
+    { label: resolved.subTeamsLabel, href: resolved.subTeamsHref },
+    { label: resolved.aboutLabel, href: resolved.aboutHref },
+    { label: resolved.announcementsLabel, href: resolved.announcementsHref },
+    { label: resolved.sponsorsLabel, href: resolved.sponsorsHref },
   ];
 
-  const contactText =
-    customTexts?.contactLabel?.trim() ||
-    typedHeaderData.contactLabel?.trim() ||
-    "Sosyal Medya";
-  const contactHref =
-    customTexts?.contactHref?.trim() ||
-    typedHeaderData.contactHref?.trim() ||
-    "/#sosyal_medya";
+  const contactText = resolved.contactLabel;
+  const contactHref = resolved.contactHref;
 
   useEffect(() => {
     const handleScroll = () => {
