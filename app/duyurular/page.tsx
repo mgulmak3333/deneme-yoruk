@@ -46,7 +46,7 @@ interface SayfaDurumu {
 const STORAGE_KEY = "yoruk_duyurular_live_cache_v1";
 const SAYFA_BASI_HABER = 6;
 const MAKS_GECERLI_SAYFA = 10000;
-const VARSAYILAN_GORSEL = "/images/none_img.jpg";
+const VARSAYILAN_GORSEL = "/images/none_img.webp";
 
 const EMPTY_DUYURULAR_VERISI: DuyurularSayfaVerisi = {
   sayfaBasligi: "",

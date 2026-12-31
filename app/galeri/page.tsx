@@ -57,7 +57,7 @@ interface SayfaDurumu {
 const STORAGE_KEY = "yoruk_galeri_live_cache_v1";
 const SAYFA_BASI_KART = 6;
 const MAKS_GECERLI_SAYFA = 10000;
-const VARSAYILAN_GORSEL = "/images/none_img.jpg";
+const VARSAYILAN_GORSEL = "/images/none_img.webp";
 
 const EMPTY_GALERI_VERISI: GaleriSayfaVerisi = {
   sayfaBasligi: "",
