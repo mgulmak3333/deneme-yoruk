@@ -194,7 +194,7 @@ export default function Main() {
 
         <div className="hidden items-center justify-end lg:col-span-6 lg:flex">
           <img
-            src="/images/tank1.png"
+            src="/images/tank.webp"
             alt="YÖRÜ-K Aracı"
             draggable={false}
             className="hero-team-art hero-reveal-art hero-delay-2 h-[21rem] w-full object-contain object-right xl:h-[26rem]"

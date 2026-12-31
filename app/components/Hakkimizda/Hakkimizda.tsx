@@ -43,32 +43,32 @@ const EMPTY_HAKKIMIZDA_CONTENT: HakkimizdaContent = {
 const aboutSlides: AboutSlide[] = [
   {
     code: "01",
-    src: "/images/toplu foto/toplu1.jpeg",
+    src: "/images/toplu foto/toplu1.webp",
     alt: "YÖRÜ-K Teknoloji Takımı üyeleri toplu çalışma karesi 01",
   },
   {
     code: "02",
-    src: "/images/toplu foto/robot.jpeg",
+    src: "/images/toplu foto/robot.webp",
     alt: "YÖRÜ-K Teknoloji Takımı üyeleri toplu çalışma karesi 02",
   },
   {
     code: "03",
-    src: "/images/toplu foto/ida.jpeg",
+    src: "/images/toplu foto/ida.webp",
     alt: "YÖRÜ-K Teknoloji Takımı üyeleri toplu çalışma karesi 03",
   },
   {
     code: "04",
-    src: "/images/toplu foto/roket.jpeg",
+    src: "/images/toplu foto/roket.webp",
     alt: "YÖRÜ-K Teknoloji Takımı üyeleri toplu çalışma karesi 04",
   },
   {
     code: "05",
-    src: "/images/toplu foto/iha.jpeg",
+    src: "/images/toplu foto/iha.webp",
     alt: "YÖRÜ-K Teknoloji Takımı üyeleri toplu çalışma karesi 05",
   },
   {
     code: "06",
-    src: "/images/toplu foto/ika.jpeg",
+    src: "/images/toplu foto/ika.webp",
     alt: "YÖRÜ-K Teknoloji Takımı üyeleri toplu çalışma karesi 06",
   },
 ];
